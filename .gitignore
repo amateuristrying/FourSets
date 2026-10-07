@@ -39,3 +39,10 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Standalone SwiftUI app (native/ is intentionally tracked)
+native/build/
+native/DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcresult
