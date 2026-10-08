@@ -5,7 +5,7 @@ import UIKit
 
 final class OnboardingTests: XCTestCase {
     func testWebsiteAssetDecodesEveryPoseAndKeepsSourceTiming() throws {
-        let runner = try RunnerAnimation.load()
+        let runner = try ParticleAnimation.load()
         XCTAssertEqual(runner.metadata.size, 144)
         XCTAssertEqual(runner.metadata.durations.count, 24)
         XCTAssertEqual(runner.loopMilliseconds, 720)
@@ -22,11 +22,47 @@ final class OnboardingTests: XCTestCase {
     }
 
     func testMalformedAnimationFailsSafely() {
-        let meta = RunnerMetadata(size: 2, durations: [30], posterFrame: 0)
-        XCTAssertThrowsError(try RunnerAnimation(metadata: meta, packed: Data()))
-        XCTAssertThrowsError(try RunnerAnimation(metadata: meta, packed: Data([131, 255])))
-        XCTAssertThrowsError(try RunnerAnimation(metadata: meta, packed: Data([4])))
-        XCTAssertThrowsError(try RunnerAnimation(metadata: .init(size: 0, durations: [], posterFrame: 0), packed: Data()))
+        let meta = ParticleMetadata(size: 2, durations: [30], posterFrame: 0)
+        XCTAssertThrowsError(try ParticleAnimation(metadata: meta, packed: Data()))
+        XCTAssertThrowsError(try ParticleAnimation(metadata: meta, packed: Data([131, 255])))
+        XCTAssertThrowsError(try ParticleAnimation(metadata: meta, packed: Data([4])))
+        XCTAssertThrowsError(try ParticleAnimation(metadata: .init(size: 0, durations: [], posterFrame: 0), packed: Data()))
+        XCTAssertThrowsError(try ParticleAnimation(metadata: .init(size: 2, height: 0, durations: [30], posterFrame: 0), packed: Data()))
+    }
+
+    func testCheetahKeepsAllSourcePosesAndWrapsWithoutAnExtraHeldFrame() throws {
+        let cheetah = try ParticleAnimation.load(resource: "cheetah")
+        XCTAssertEqual(cheetah.metadata.size, 224)
+        XCTAssertEqual(cheetah.metadata.pixelHeight, 134)
+        XCTAssertEqual(cheetah.metadata.durations, [167, 166, 167, 167, 166, 167, 167, 166, 167])
+        XCTAssertEqual(cheetah.loopMilliseconds, 1500)
+        let samples = 224 * 134
+        XCTAssertEqual(cheetah.pixels.count, samples * 9)
+        var poses = Set<Data>()
+        for frame in 0..<9 {
+            let pose = Data(cheetah.pixels[(frame * samples)..<((frame + 1) * samples)])
+            XCTAssertGreaterThan(pose.filter { $0 > 100 }.count, 1000)
+            poses.insert(pose)
+        }
+        XCTAssertEqual(poses.count, 9)
+        XCTAssertEqual(cheetah.frame(at: 0.166), 0)
+        XCTAssertEqual(cheetah.frame(at: 0.167), 1)
+        XCTAssertEqual(cheetah.frame(at: 1.499), 8)
+        XCTAssertEqual(cheetah.frame(at: 1.5), 0)
+        XCTAssertEqual(cheetah.frame(at: 15_000.167), 1)
+        XCTAssertEqual(cheetah.frame(at: -0.001), 8)
+    }
+
+    func testCheetahFitsAboveGroundWithoutStretchingAtEveryPhoneSize() {
+        for size in [CGSize(width: 300, height: 190), CGSize(width: 382, height: 372), CGSize(width: 540, height: 460)] {
+            let layout = CheetahSceneLayout(width: size.width, height: size.height)
+            XCTAssertEqual(layout.animal.midX, size.width / 2, accuracy: 0.001)
+            XCTAssertEqual(layout.animal.maxY, layout.ground, accuracy: 0.001)
+            XCTAssertEqual(layout.animal.width / layout.animal.height, 224.0 / 134, accuracy: 0.001)
+            XCTAssertGreaterThanOrEqual(layout.animal.minY, 0)
+            XCTAssertGreaterThanOrEqual(layout.animal.minX, 0)
+            XCTAssertLessThanOrEqual(layout.animal.maxX, size.width)
+        }
     }
 
     func testBackgroundTimeDoesNotAdvanceRunnerOrDoubleStartClock() {
@@ -78,12 +114,23 @@ final class OnboardingTests: XCTestCase {
             ("screen-1-dark", 402, 778, .dark, .large),
             ("screen-1-light", 402, 778, .light, .large),
             ("screen-1-small", 320, 548, .light, .large),
-            ("screen-1-accessible", 402, 778, .dark, .accessibility3)
+            ("screen-1-accessible", 402, 778, .dark, .accessibility3),
+            ("screen-2-dark", 402, 778, .dark, .large),
+            ("screen-2-light", 402, 778, .light, .large),
+            ("screen-2-small", 320, 548, .light, .large),
+            ("screen-2-accessible", 402, 778, .dark, .accessibility3)
         ]
         for (name, width, height, scheme, typeSize) in cases {
             let host = UIHostingController(rootView:
-                OnboardingScreenOne(appearance: .constant(scheme == .dark ? .dark : .light),
-                                    isActive: false, onContinue: {}, onSkip: {})
+                Group {
+                    if name.hasPrefix("screen-2") {
+                        OnboardingScreenTwo(appearance: .constant(scheme == .dark ? .dark : .light),
+                                            isActive: false, onContinue: {}, onSkip: {})
+                    } else {
+                        OnboardingScreenOne(appearance: .constant(scheme == .dark ? .dark : .light),
+                                            isActive: false, onContinue: {}, onSkip: {})
+                    }
+                }
                     .frame(width: width, height: height)
                     .environment(\.colorScheme, scheme)
                     .environment(\.dynamicTypeSize, typeSize)

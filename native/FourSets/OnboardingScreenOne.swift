@@ -7,12 +7,11 @@ struct OnboardingScreenOne: View {
     var onSkip: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
-                header
+                OnboardingHeader(appearance: $appearance, onSkip: onSkip)
                     .padding(.horizontal, 24)
                     .padding(.top, 4)
                     .padding(.bottom, 10)
@@ -43,7 +42,7 @@ struct OnboardingScreenOne: View {
                     .scrollIndicators(.hidden)
                 }
 
-                footer
+                OnboardingFooter(page: 0, onContinue: onContinue)
                     .padding(.horizontal, 24)
                     .padding(.top, 8)
                     .padding(.bottom, 8)
@@ -53,23 +52,6 @@ struct OnboardingScreenOne: View {
         }
         .background(Brand.background.ignoresSafeArea())
         .foregroundStyle(Brand.ink)
-    }
-
-    private var header: some View {
-        HStack(spacing: 9) {
-            FourSetsWordmark()
-                .frame(width: 130, height: 25)
-            AppearanceButton(appearance: $appearance)
-            Spacer(minLength: 12)
-            Button("Skip", action: onSkip)
-                .font(.custom("ArchivoRoman-Regular", size: 17, relativeTo: .body))
-                .foregroundStyle(colorScheme == .dark ? Brand.ink : Brand.secondary)
-                .frame(minWidth: 44, minHeight: 44)
-                .buttonStyle(BrandButtonStyle())
-                .accessibilityLabel("Skip introduction")
-                .accessibilityIdentifier("onboarding.skip")
-        }
-        .frame(minHeight: 44)
     }
 
     private func headline(width: CGFloat) -> some View {
@@ -87,33 +69,6 @@ struct OnboardingScreenOne: View {
         .accessibilityLabel("Every body is a system in motion.")
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("onboarding.headline")
-    }
-
-    private var footer: some View {
-        HStack {
-            HStack(spacing: 10) {
-                Circle().fill(Brand.ink)
-                Circle().fill(Brand.inactive)
-                Circle().fill(Brand.inactive)
-            }
-            .frame(width: 50, height: 10)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Introduction, page 1 of 3")
-
-            Spacer()
-
-            Button(action: onContinue) {
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 25, weight: .regular))
-                    .foregroundStyle(Brand.onInk)
-                    .frame(width: 62, height: 62)
-                    .background(Brand.ink, in: Circle())
-                    .contentShape(Circle())
-            }
-            .buttonStyle(BrandButtonStyle())
-            .accessibilityLabel("Continue onboarding")
-            .accessibilityIdentifier("onboarding.next")
-        }
     }
 
     private func artworkHeight(available: CGFloat) -> CGFloat {

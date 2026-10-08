@@ -2,7 +2,7 @@
 
 Branch: `iOS-FourSets`  
 Established: 5 October 2026  
-Status: native SwiftUI onboarding screen 1 implemented on 8 October 2026 in `native/`; the remaining migration is planned below.
+Status: native SwiftUI onboarding screens 1 and 2 implemented on 8 October 2026 in `native/`; the remaining migration is planned below.
 
 ## 1. Direction
 
@@ -143,6 +143,7 @@ Movement should reinforce cause and effect. Use native navigation and sheet tran
 | Step progress | Progress indicator moves to the new step | 200–250 ms |
 | Metric change | Short numeric transition; maintain stable alignment | 180–250 ms |
 | Welcome artwork | Reference runner, terrain and cloud loop while screen 1 is visible; pause offscreen | 720 ms source stride; 30 fps canvas |
+| Second introduction artwork | Particle cheetah sampled only from the supplied MP4; trailing streaks and scrolling ground | 1,500 ms source gallop; 30 fps canvas |
 | Validation message | Inline appearance without displacing focused input unnecessarily | 150–200 ms |
 
 Use light selection haptics for deliberate discrete changes and a success haptic only for a confirmed completed action. Avoid haptics on every keystroke or every animation frame.
@@ -173,4 +174,4 @@ Use adaptive named assets for app-owned colours and semantic system styling for 
 - Reduce Motion removes decorative travel/scale effects; forms and primary actions remain immediately usable.
 - No prototype-only success claim, forced splash delay or mocked device chrome appears in the shipped native experience.
 
-These are implementation acceptance criteria for the full migration. Current scope is onboarding screen 1: both appearances, a native animated hero, theme persistence, accessible labels, fixed safe-area controls and scrollable content. Next and Skip expose separate callbacks; the starter app connects both to a minimal native name-entry destination. Intro pages 2/3, the full questionnaire, authentication and workouts remain future work. See `native/README.md` for build, validation and asset provenance.
+These are implementation acceptance criteria for the full migration. Current scope is onboarding screens 1 and 2: both appearances, native animated heroes, theme persistence, accessible labels, fixed safe-area controls and scrollable content. The second screen follows the cheetah mockup, with “Build a stronger you in motion.” and the second dot active. Its motion comes only from the supplied `cheetah-running.mp4`. Next on screen 1 advances to screen 2; native paging supports swiping back. Screen 2's Next and both Skip actions lead to the existing minimal name-entry destination. Intro page 3, the full questionnaire, authentication and workouts remain future work. See `native/README.md` for build, validation and asset provenance.

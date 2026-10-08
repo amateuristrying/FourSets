@@ -1,25 +1,29 @@
 import Foundation
 
-struct RunnerMetadata: Decodable {
+struct ParticleMetadata: Decodable {
     let size: Int
+    var height: Int? = nil
     let durations: [Int]
     let posterFrame: Int
+
+    var pixelHeight: Int { height ?? size }
 }
 
-struct RunnerAnimation {
-    let metadata: RunnerMetadata
+struct ParticleAnimation {
+    let metadata: ParticleMetadata
     let pixels: [UInt8]
 
     enum DecodeError: Error { case missingResource, invalidMetadata, invalidRun, incompleteData }
 
-    init(metadata: RunnerMetadata, packed: Data) throws {
+    init(metadata: ParticleMetadata, packed: Data) throws {
         guard metadata.size > 0, metadata.size <= 512,
+              metadata.pixelHeight > 0, metadata.pixelHeight <= 512,
               !metadata.durations.isEmpty, metadata.durations.count <= 240,
               metadata.durations.allSatisfy({ $0 > 0 }),
               metadata.durations.indices.contains(metadata.posterFrame) else {
             throw DecodeError.invalidMetadata
         }
-        let expected = metadata.size * metadata.size * metadata.durations.count
+        let expected = metadata.size * metadata.pixelHeight * metadata.durations.count
         let input = [UInt8](packed)
         var output = [UInt8](repeating: 0, count: expected)
         var source = 0, destination = 0
@@ -41,13 +45,13 @@ struct RunnerAnimation {
         self.pixels = output
     }
 
-    static func load(bundle: Bundle = .main) throws -> RunnerAnimation {
-        guard let metadataURL = bundle.url(forResource: "runner", withExtension: "json"),
-              let dataURL = bundle.url(forResource: "runner", withExtension: "bin") else {
+    static func load(resource: String = "runner", bundle: Bundle = .main) throws -> ParticleAnimation {
+        guard let metadataURL = bundle.url(forResource: resource, withExtension: "json"),
+              let dataURL = bundle.url(forResource: resource, withExtension: "bin") else {
             throw DecodeError.missingResource
         }
-        let metadata = try JSONDecoder().decode(RunnerMetadata.self, from: Data(contentsOf: metadataURL))
-        return try RunnerAnimation(metadata: metadata, packed: Data(contentsOf: dataURL))
+        let metadata = try JSONDecoder().decode(ParticleMetadata.self, from: Data(contentsOf: metadataURL))
+        return try ParticleAnimation(metadata: metadata, packed: Data(contentsOf: dataURL))
     }
 
     var loopMilliseconds: Int { metadata.durations.reduce(0, +) }

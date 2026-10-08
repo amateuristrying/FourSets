@@ -1,10 +1,10 @@
 import SwiftUI
 
 private struct RunnerPaths {
-    let animation: RunnerAnimation
+    let animation: ParticleAnimation
     let frames: [[Path]]
 
-    init(animation: RunnerAnimation) {
+    init(animation: ParticleAnimation) {
         self.animation = animation
         let size = animation.metadata.size
         var frames: [[Path]] = []
@@ -30,7 +30,7 @@ private struct RunnerPaths {
     }
 
     static let bundled: RunnerPaths? = {
-        guard let animation = try? RunnerAnimation.load() else { return nil }
+        guard let animation = try? ParticleAnimation.load() else { return nil }
         return RunnerPaths(animation: animation)
     }()
 }

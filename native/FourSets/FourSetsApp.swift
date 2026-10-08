@@ -10,15 +10,30 @@ struct FourSetsApp: App {
 struct OnboardingRootView: View {
     @AppStorage("foursets.appearance") private var appearance = AppAppearance.system
     @State private var showingProfile = false
+    @State private var page = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
-            OnboardingScreenOne(
-                appearance: $appearance,
-                isActive: !showingProfile,
-                onContinue: { showingProfile = true },
-                onSkip: { showingProfile = true }
-            )
+            TabView(selection: $page) {
+                OnboardingScreenOne(
+                    appearance: $appearance,
+                    isActive: page == 0 && !showingProfile,
+                    onContinue: { selectPage(1) },
+                    onSkip: { showingProfile = true }
+                )
+                .tag(0)
+                OnboardingScreenTwo(
+                    appearance: $appearance,
+                    isActive: page == 1 && !showingProfile,
+                    onContinue: { showingProfile = true },
+                    onSkip: { showingProfile = true },
+                    onPrevious: { selectPage(0) }
+                )
+                .tag(1)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .background(Brand.background.ignoresSafeArea())
             .navigationDestination(isPresented: $showingProfile) {
                 ProfileEntryView(appearance: $appearance)
             }
@@ -26,6 +41,10 @@ struct OnboardingRootView: View {
         }
         .tint(Brand.ink)
         .preferredColorScheme(appearance.colorScheme)
+    }
+
+    private func selectPage(_ index: Int) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { page = index }
     }
 }
 
