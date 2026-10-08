@@ -2,7 +2,7 @@
 
 Branch: `iOS-FourSets`  
 Established: 5 October 2026  
-Status: native SwiftUI onboarding screens 1 and 2 implemented on 8 October 2026 in `native/`; the remaining migration is planned below.
+Status: all three native SwiftUI introduction screens implemented on 8 October 2026 in `native/`; the main-app migration is planned below.
 
 ## 1. Direction
 
@@ -144,6 +144,7 @@ Movement should reinforce cause and effect. Use native navigation and sheet tran
 | Metric change | Short numeric transition; maintain stable alignment | 180–250 ms |
 | Welcome artwork | Reference runner, terrain and cloud loop while screen 1 is visible; pause offscreen | 720 ms source stride; 30 fps canvas |
 | Second introduction artwork | Particle cheetah sampled only from the supplied MP4; trailing streaks and scrolling ground | 1,500 ms source gallop; 30 fps canvas |
+| Final introduction artwork | Back-view particle athlete raises and lowers beneath a fixed bar; hands stay attached and the full motion fits the screen | 3,600 ms controlled pull-up; 30 fps canvas |
 | Validation message | Inline appearance without displacing focused input unnecessarily | 150–200 ms |
 
 Use light selection haptics for deliberate discrete changes and a success haptic only for a confirmed completed action. Avoid haptics on every keystroke or every animation frame.
@@ -174,4 +175,4 @@ Use adaptive named assets for app-owned colours and semantic system styling for 
 - Reduce Motion removes decorative travel/scale effects; forms and primary actions remain immediately usable.
 - No prototype-only success claim, forced splash delay or mocked device chrome appears in the shipped native experience.
 
-These are implementation acceptance criteria for the full migration. Current scope is onboarding screens 1 and 2: both appearances, native animated heroes, theme persistence, accessible labels, fixed safe-area controls and scrollable content. The second screen follows the cheetah mockup, with “Build a stronger you in motion.” and the second dot active. Its motion comes only from the supplied `cheetah-running.mp4`. Next on screen 1 advances to screen 2; native paging supports swiping back. Screen 2's Next and both Skip actions lead to the existing minimal name-entry destination. Intro page 3, the full questionnaire, authentication and workouts remain future work. See `native/README.md` for build, validation and asset provenance.
+These are implementation acceptance criteria for the full migration. All three introduction screens now support both appearances, native animated heroes, theme persistence, accessible labels, fixed safe-area controls and scrollable content. The second screen follows the cheetah mockup, with “Build a stronger you in motion.” and the second dot active. Its motion comes only from the supplied `cheetah-running.mp4`. The final screen follows the pull-up reference, with “Every movement counts.”, a native articulated athlete and the third dot active in both themes. Next advances 1 → 2 → 3; native paging supports swiping back. Screen 3's Finish introduction arrow and all Skip actions lead to the existing minimal name-entry destination. The full questionnaire, authentication and main application remain future work. See `native/README.md` for build, validation and asset provenance.

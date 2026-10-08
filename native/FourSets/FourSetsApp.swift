@@ -26,11 +26,19 @@ struct OnboardingRootView: View {
                 OnboardingScreenTwo(
                     appearance: $appearance,
                     isActive: page == 1 && !showingProfile,
-                    onContinue: { showingProfile = true },
+                    onContinue: { selectPage(2) },
                     onSkip: { showingProfile = true },
                     onPrevious: { selectPage(0) }
                 )
                 .tag(1)
+                OnboardingScreenThree(
+                    appearance: $appearance,
+                    isActive: page == 2 && !showingProfile,
+                    onContinue: { showingProfile = true },
+                    onSkip: { showingProfile = true },
+                    onPrevious: { selectPage(1) }
+                )
+                .tag(2)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .background(Brand.background.ignoresSafeArea())

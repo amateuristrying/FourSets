@@ -56,7 +56,7 @@ struct OnboardingFooter: View {
                     .contentShape(Circle())
             }
             .buttonStyle(BrandButtonStyle())
-            .accessibilityLabel("Continue onboarding")
+            .accessibilityLabel(page == 2 ? "Finish introduction" : "Continue onboarding")
             .accessibilityIdentifier("onboarding.next")
         }
     }

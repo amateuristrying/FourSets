@@ -12,7 +12,9 @@ wordmark, sun/moon toggle, particle runner, pixel cloud, moving ground, four-lin
 Archivo headline, supporting copy, three-dot progress indicator and circular
 Next control. Screen 2 adds the supplied “Build a stronger you in motion.”
 composition, a fine-particle cheetah gallop, trailing speed streaks, moving ground,
-the exact supporting copy and the second active progress dot. Both pages use
+the exact supporting copy and the second active progress dot. Screen 3 completes
+the introduction with “Every movement counts.”, an articulated particle athlete
+performing pull-ups, and the third active dot in both themes. All three pages use
 the same adaptive header and controls. The normal layout uses actual iOS safe areas. Small screens and
 large text can scroll the content while the top and bottom actions stay visible.
 
@@ -20,13 +22,13 @@ Appearance defaults to the device setting. Tap the sun/moon to switch and save
 Light/Dark; touch and hold it to restore **Use device appearance**. Native
 navigation and system chrome follow the choice. No onboarding state is reset.
 
-Next on screen 1 opens screen 2 with native horizontal paging; swipe right to
-return. VoiceOver can adjust the progress indicator or use screen 2's Previous
+Next advances through screens 1 → 2 → 3 with native horizontal paging; swipe right to
+return. VoiceOver can adjust the progress indicator or use the later pages' Previous
 introduction page action. Appearance changes preserve the current page.
-Screen 2's Next and both Skip controls open the existing minimal name-entry
+Screen 3's Finish introduction arrow and every Skip control open the existing minimal name-entry
 destination, whose Back action restores the page you left. This is a handoff for
-future onboarding work, not the full questionnaire. Page 3 and authentication
-remain unimplemented; the third dot reserves the next designed intro page.
+main-app work, not the full questionnaire. All three introduction screens are
+implemented; the main application and authentication remain future work.
 
 ## Motion and assets
 
@@ -46,7 +48,15 @@ remain unimplemented; the third dot reserves the next designed intro page.
   The metadata records the source SHA-256 and crop. The MP4 is not bundled.
 - Paths are prepared once and reused. The timeline is capped at 30 updates per
   second; it pauses offscreen and in the background. Reduce Motion shows one
-  grounded pose and stationary scenery. Theme changes preserve the motion clock.
+  static pose and stationary scenery. Theme changes preserve the motion clock.
+- Screen 3's back-view athlete is drawn in native SwiftUI paths from the supplied
+  reference: hair, back muscle contours, shorts, crossed feet and fine particles.
+  A 3.6-second cosine cycle raises/lowers the body by 80 stage points. Two-bone
+  inverse kinematics keeps both hands fixed to the bar and both arm lengths
+  constant, with zero velocity at the top, bottom and loop seam. The entire
+  360 × 550 stage scales uniformly to the available illustration area, keeping
+  the full repetition above the floor even on small phones. `PullUpFrame(time:)`
+  supports inspecting raised, midpoint and lowered poses without a running clock.
 - Archivo's regular/italic variable TTFs are from Google Fonts' `ofl/archivo`
   directory; the OFL licence is included. All assets are bundled for offline use.
 - App-owned colours are adaptive assets. Dark: `#050505` / `#E8FF6B`.
@@ -64,17 +74,19 @@ xcodebuild -project native/FourSets.xcodeproj -scheme FourSets \
 Run from the repository root. On a physical device, select your development team
 in Xcode's Signing & Capabilities settings.
 
-Nine native tests cover both source cycles, every cheetah pose, loop boundaries,
+Twelve native tests cover both source cycles, every cheetah pose, loop boundaries,
 corrupted data, clock pause/resume, responsive animal placement, appearance
-selection and bundled fonts/colours. The render test hosts both real SwiftUI
+selection, bundled fonts/colours, pull-up joint lengths and full-motion fit.
+The render tests capture the three pull-up extremes and host all three real SwiftUI
 views in UIKit for light, dark, small-screen and large
 text snapshots; it writes PNGs into the test app's Documents/OnboardingPreviews
 and attaches them to the Xcode test result. Reviewed copies are in `previews/`.
 These are content renders, without simulated status bars or device frames.
-The additional XCUITest taps Next/Skip, switches dark to light, swipes back,
+The additional XCUITest navigates all three pages, checks the final progress dot
+and Finish action, switches dark to light, swipes back through both earlier pages,
 checks the profile handoff and return, and verifies appearance after relaunch.
-Its `screen-2-device-*` attachments include the real simulator safe areas and
-system status bar. Build and all ten tests passed on iPhone 17 Pro / iOS 26.5.
+Its `screen-3-device-*` attachments include the real simulator safe areas and
+system status bar. Build and all thirteen tests passed on iPhone 17 Pro / iOS 26.5.
 
 To regenerate the cheetah mask (requires ffmpeg and Python Pillow):
 
