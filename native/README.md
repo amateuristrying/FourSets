@@ -25,10 +25,36 @@ navigation and system chrome follow the choice. No onboarding state is reset.
 Next advances through screens 1 → 2 → 3 with native horizontal paging; swipe right to
 return. VoiceOver can adjust the progress indicator or use the later pages' Previous
 introduction page action. Appearance changes preserve the current page.
-Screen 3's Finish introduction arrow and every Skip control open the existing minimal name-entry
-destination, whose Back action restores the page you left. This is a handoff for
-main-app work, not the full questionnaire. All three introduction screens are
-implemented; the main application and authentication remain future work.
+Screen 3's Finish introduction arrow and every Skip control now open the native
+Home screen. Completion persists across launches. The Account sheet can replay
+all three introduction pages and stores an optional preferred name locally.
+Authentication is intentionally a guest-only placeholder.
+
+## Home screen
+
+- The supplied muscular 3D sculpt rotates around its central vertical axis with a
+  horizontal drag, eases on release, and faces forward on a double tap.
+  VoiceOver users can adjust its angle or use the Face forward action.
+- Compact right-edge navigation contains Home, Timeline, Dashboard, Nutrition
+  and Socials. Tap an item or continuously slide through the rail to change
+  sections, with animated markers and selection haptics. The rail's position
+  stays fixed as pages change. This is a native SwiftUI interpretation of the
+  supplied React Bits LineSidebar behavior; no React runtime was introduced.
+- Register a workout opens the local workout log, including today's entries,
+  earlier entries and an accessible menu for adding an exercise by muscle.
+  Schedule a workout, Learn and the four other sections remain previews.
+- Account opens a native guest sheet with a local name field, appearance picker
+  and Replay introduction. There is no remote login or simulated authentication.
+- Dark appearance uses brand lime on black; light uses black on white. The header
+  retains the wordmark and persisted sun/moon toggle.
+- The home figure is the supplied `muscular_male_posed.glb`, baked into a native
+  Metal surface mesh. Its original muscular geometry, proportions and pose are
+  retained. Dark mode uses lime studio lighting; light mode uses graphite.
+  There are no scattered particles or loose edges around the figure.
+- The solid surface writes depth, so hidden limbs and back surfaces stay hidden
+  while turning. Geometry uploads once per view. Rendering is on demand during
+  rotation, resizing and appearance changes; an idle Home uses no continuous
+  render loop. Reduce Motion disables inertial rotation while retaining direct drag.
 
 ## Motion and assets
 
@@ -74,19 +100,55 @@ xcodebuild -project native/FourSets.xcodeproj -scheme FourSets \
 Run from the repository root. On a physical device, select your development team
 in Xcode's Signing & Capabilities settings.
 
-Twelve native tests cover both source cycles, every cheetah pose, loop boundaries,
-corrupted data, clock pause/resume, responsive animal placement, appearance
-selection, bundled fonts/colours, pull-up joint lengths and full-motion fit.
-The render tests capture the three pull-up extremes and host all three real SwiftUI
-views in UIKit for light, dark, small-screen and large
-text snapshots; it writes PNGs into the test app's Documents/OnboardingPreviews
-and attaches them to the Xcode test result. Reviewed copies are in `previews/`.
-These are content renders, without simulated status bars or device frames.
-The additional XCUITest navigates all three pages, checks the final progress dot
-and Finish action, switches dark to light, swipes back through both earlier pages,
-checks the profile handoff and return, and verifies appearance after relaunch.
-Its `screen-3-device-*` attachments include the real simulator safe areas and
-system status bar. Build and all thirteen tests passed on iPhone 17 Pro / iOS 26.5.
+The native suite covers onboarding cycles and geometry, clock pause/resume,
+appearance and asset decoding, the imported model's true depth and full Y
+rotation, malformed/truncated geometry, mobile asset size, source attribution,
+sidebar drag boundaries, and home/onboarding renders in light, dark, small-screen
+and large-text layouts. XCUITest checks the introduction handoff, completion
+persistence, replay, theme persistence, body rotation, continuous navigation
+scrubbing, all destinations, all three actions and Account. Production Metal
+snapshots cover front, quarter, side and back views. UIKit layout snapshots use
+readbacks from those same Metal pipelines because `drawHierarchy` omits GPU layers.
+Reviewed screenshots are in `previews/`. On 12 October 2026, the muscle-interaction
+regression run passed 26 unit/render checks and four UI flows (30 tests total),
+including visible rotation, all requested muscle regions, exercise logging and
+relaunch persistence. Physical-device touch feel and haptics still need device review.
+
+## Home model import
+
+Source: the user-supplied `/Users/uniprocenergies/Downloads/muscular_male_posed.glb`.
+Its embedded metadata credits **“Muscular male posed” by codenamexero**, licensed
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and links to the
+[original model](https://sketchfab.com/3d-models/muscular-male-posed-130857abee1447b8b5f4ecb417fbf23f).
+Attribution and modification details are bundled in `Home-Model-Credits.txt` and
+available under Account → Model credits. The original GLB remains unchanged.
+
+The source has 1,260,474 vertices and 2,320,064 triangles. The offline importer
+bakes its scene transforms, welds exporter-created primitive seams, simplifies
+with quadratic error metrics, computes angle-weighted normals and smooths their shading across shared edges
+without changing the sculpt, normalizes height and grounds the pose. The app
+loads 90,188 vertices and 179,989 triangles in a
+4.32 MB `Resources/home-body.bin`, replacing the old particle assets. No original
+65 MB GLB, external importer or third-party library is loaded by the app.
+`Resources/home-body-source.json` records the source SHA-256, author, license,
+transforms and counts. `Models/muscular-male.optimized.glb` is a portable copy of
+the optimized geometry outside the app bundle. The supplied face is currently
+retained for review; it has no photographic texture or added glowing eyes.
+
+Regenerate with Python, numpy and `fast-simplification==0.1.13` installed in a
+build environment:
+
+```sh
+python3 native/scripts/import-home-model.py /Users/uniprocenergies/Downloads/muscular_male_posed.glb
+```
+
+`BodyModel.swift` validates the packed surface. `AnatomyMetalView.swift` and
+`AnatomyShaders.metal.txt` render it with native Metal. The shader source is
+compiled once per process and cached, so the optional Xcode command-line Metal
+compiler is not required. All model assets work offline. The material retains
+the solid anatomy without a particle overlay. Physical-iPhone frame-time and
+thermal profiling remain release checks; simulator GPU timings are not device
+performance measurements.
 
 To regenerate the cheetah mask (requires ffmpeg and Python Pillow):
 
@@ -99,3 +161,44 @@ To regenerate the code-drawn app icon from the repository root:
 ```sh
 swift native/scripts/make-app-icon.swift
 ```
+
+## Muscle selection and exercise logging
+
+Tap chest, back, shoulders, traps, biceps, triceps, forearms, quads, glutes,
+hamstrings or abs on the rotating sculpt. A small ring and animated 0.8-point
+connector attach the selected surface to a floating exercise panel. The panel
+chooses the space above or below the tap, supports scrolling and search, and
+adapts to light/dark appearance. Tap outside or use Close to return to rotation.
+The hint below the body also opens an accessible muscle menu; VoiceOver exposes
+muscle actions on the figure. Reduce Motion removes the entrance/exit animation
+and rotation inertia.
+
+`AnatomyMetalView.swift` performs a depth-tested 1 × 1 GPU picking pass only on
+input. `AnatomyShaders.metal.txt` shares the exact visible camera/geometry and
+returns the nearest surface's model-space position. `MuscleRegion.swift` maps
+that position into zones calibrated to this supplied pose, including the depth
+change of the leg set behind the other. These are approximate training regions,
+not a medically segmented mesh. An overlapping arm blocks the torso behind it;
+head, hands, lower legs and empty space do not open unrelated muscle panels.
+There are no invisible front-facing hit rectangles. The picked presentation yaw
+is frozen while the panel is open; a subsequent drag still turns the full model.
+
+`ExerciseCatalog.swift` contains 42 bundled exercises with stable IDs, muscle
+associations and equipment. Search matches exercise names and equipment within
+the selected region. `ExercisePickerView.swift` handles browsing, sets/reps,
+optional kg, timed holds, confirmation and undo. Every log entry applies the
+same reps/time and weight to its sets; add separate entries for varying sets.
+This starter catalog has no external exercise feed or coaching prescriptions.
+
+`WorkoutStore.swift` atomically saves entries to the app's Documents directory
+as `foursets-workouts.json`. Entries include date, exercise, selected muscle,
+sets, reps or duration, and optional weight. Saving errors are shown without a
+false confirmation; unreadable logs are preserved. This is local guest data,
+without cloud sync. Body colours remain unchanged; recovery/training-load
+scoring and the future green/red view have not been implemented.
+
+Interaction tests cover actual GPU hits for all 11 regions at two viewport sizes,
+quarter turns, rear occlusion, background misses, catalog filters, persistence,
+undo and failed writes. UI tests exercise real rotation followed by back/glute/
+hamstring taps, search and keyboard handoff, logging and relaunch, theme changes,
+accessible muscle selection and the original onboarding/navigation flows.

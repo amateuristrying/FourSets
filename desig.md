@@ -175,4 +175,61 @@ Use adaptive named assets for app-owned colours and semantic system styling for 
 - Reduce Motion removes decorative travel/scale effects; forms and primary actions remain immediately usable.
 - No prototype-only success claim, forced splash delay or mocked device chrome appears in the shipped native experience.
 
-These are implementation acceptance criteria for the full migration. All three introduction screens now support both appearances, native animated heroes, theme persistence, accessible labels, fixed safe-area controls and scrollable content. The second screen follows the cheetah mockup, with “Build a stronger you in motion.” and the second dot active. Its motion comes only from the supplied `cheetah-running.mp4`. The final screen follows the pull-up reference, with “Every movement counts.”, a native articulated athlete and the third dot active in both themes. Next advances 1 → 2 → 3; native paging supports swiping back. Screen 3's Finish introduction arrow and all Skip actions lead to the existing minimal name-entry destination. The full questionnaire, authentication and main application remain future work. See `native/README.md` for build, validation and asset provenance.
+These are implementation acceptance criteria for the full migration. All three introduction screens now support both appearances, native animated heroes, theme persistence, accessible labels, fixed safe-area controls and scrollable content. The second screen follows the cheetah mockup, with “Build a stronger you in motion.” and the second dot active. Its motion comes only from the supplied `cheetah-running.mp4`. The final screen follows the pull-up reference, with “Every movement counts.”, a native articulated athlete and the third dot active in both themes. Next advances 1 → 2 → 3; native paging supports swiping back. Screen 3's Finish introduction arrow and all Skip actions lead to Home; introduction completion persists. The full questionnaire and authentication remain future work. See `native/README.md` for build, validation and asset provenance.
+
+
+## 9. Home screen — 11 October reference
+
+The home screen keeps the same adaptive palette and wordmark. A sun/moon toggle
+sits beside the logo and a circular Account control sits at the top right. The
+main artwork is the supplied muscular 3D sculpt that rotates around its vertical
+centre with a horizontal drag. Use a continuous, shaded surface with no detached particles;
+keep the whole body visible above the bottom actions in both appearances.
+
+The right edge has a compact line rail for Home, Timeline, Dashboard, Nutrition
+and Socials. Touch proximity changes marker length and label position. A single
+drag scrubs through destinations, with discrete accessible buttons as an
+alternative. Its position must not shift when the selected destination changes.
+
+Three circular bottom actions are Register a workout, Schedule a workout and
+Learn. Registration is the filled primary circle; the others are quiet outlined
+circles. Account is a local guest profile for now. The other destinations and
+action sheets identify upcoming functionality without claiming completed work.
+
+### Home model — 12 October update
+
+Use the user-supplied `muscular_male_posed.glb` in place of the previous point-cloud
+figure. Retain its muscular proportions and posed stance, fitting the complete
+figure inside the viewport through every rotation. Use a solid lime-lit surface
+on the dark background and a graphite surface on white. Preserve muscle relief
+through normals, directional lighting and depth occlusion. Avoid floating points,
+bloom and any particle treatment that breaks up the outer silhouette.
+
+Keep the existing Home composition, header, Account control, right navigation
+rail, gestures and bottom actions. Rotation stays native and responds directly
+to dragging; rendering should stop when the figure is still. Reduce Motion removes
+inertial easing. The original supplied file stays untouched; a mobile-optimized
+mesh is bundled instead. Include the model creator's attribution in Account.
+The source face is retained for this review pass pending the user's preference
+between its original appearance and the earlier anonymous-face direction.
+
+
+### Muscle interaction — 12 October update
+
+The model is now the entry point for logging completed exercise. Keep the
+existing solid lime/graphite material. Supported regions: chest, back, shoulders,
+traps, biceps, triceps, forearms, quads, glutes, hamstrings and abs.
+
+A tap resolves the frontmost visible 3D surface at its current rotation. Hold
+that orientation while a fine connector grows from a small selection ring to a
+rounded exercise panel. Choose the panel's upper or lower position to leave the
+tapped region visible. Dim the rest of Home subtly; keep the model legible.
+Use a 0.28-second entrance, a short fade on dismissal and restrained haptics.
+Respect Reduce Motion, Dynamic Type, VoiceOver and keyboard avoidance.
+
+The panel offers search and a scrollable exercise list for the selected muscle.
+Choosing an exercise leads to a compact sets/reps/optional-kg form (seconds for
+holds), then a saved confirmation with Add another and Undo. Register a workout
+opens today's local log and earlier entries. Closing restores direct rotation.
+The model's colours do not yet encode training status. Future green/red scoring
+must be built on actual logged work and an explicit load/recovery model.
