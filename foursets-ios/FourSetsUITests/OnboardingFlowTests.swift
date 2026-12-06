@@ -2,7 +2,7 @@ import XCTest
 
 final class OnboardingFlowTests: XCTestCase {
     @MainActor
-    func testAllThreePagesThemePersistenceSwipeBackAndFinalHandoff() throws {
+    func testBothPagesThemePersistenceSwipeBackAndFinalHandoff() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-reset-introduction"]
@@ -17,31 +17,21 @@ final class OnboardingFlowTests: XCTestCase {
         expectation(for: secondPage, evaluatedWith: headline)
         waitForExpectations(timeout: 5)
         XCTAssertEqual(theme.label, "Switch to light mode")
-        next.tap()
-        let thirdPage = NSPredicate(format: "label == %@", "Every movement counts.")
-        expectation(for: thirdPage, evaluatedWith: headline)
-        waitForExpectations(timeout: 5)
         XCTAssertEqual(next.label, "Finish introduction")
         let progress = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Introduction progress")).firstMatch
-        XCTAssertEqual(progress.value as? String, "Page 3 of 3")
-        saveScreenshot(app, named: "screen-3-device-dark")
+        XCTAssertEqual(progress.value as? String, "Page 2 of 2")
+        saveScreenshot(app, named: "screen-2-device-dark")
 
         theme.tap()
         XCTAssertEqual(theme.label, "Switch to dark mode")
-        XCTAssertEqual(headline.label, "Every movement counts.")
+        XCTAssertEqual(headline.label, "Build a stronger you in motion.")
 
-        app.swipeRight(velocity: .slow)
-        expectation(for: secondPage, evaluatedWith: headline)
-        waitForExpectations(timeout: 5)
         app.swipeRight(velocity: .slow)
         let firstPage = NSPredicate(format: "label == %@", "Every body is a system in motion.")
         expectation(for: firstPage, evaluatedWith: headline)
         waitForExpectations(timeout: 5)
         next.tap()
         expectation(for: secondPage, evaluatedWith: headline)
-        waitForExpectations(timeout: 5)
-        next.tap()
-        expectation(for: thirdPage, evaluatedWith: headline)
         waitForExpectations(timeout: 5)
         next.tap()
         XCTAssertTrue(app.buttons["home.account"].waitForExistence(timeout: 5))

@@ -4,53 +4,6 @@ import UIKit
 @testable import FourSets
 
 final class OnboardingTests: XCTestCase {
-    func testPullUpKeepsGripsFixedAndArmLengthsConstantThroughTheWholeLoop() {
-        func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
-        for index in 0...120 {
-            let pose = PullUpPose(time: Double(index) / 120 * PullUpPose.duration)
-            XCTAssertEqual(distance(pose.leftShoulder, pose.leftElbow), PullUpPose.upperArm, accuracy: 0.001)
-            XCTAssertEqual(distance(pose.leftElbow, PullUpPose.leftHand), PullUpPose.forearm, accuracy: 0.001)
-            XCTAssertEqual(distance(pose.rightShoulder, pose.rightElbow), PullUpPose.upperArm, accuracy: 0.001)
-            XCTAssertEqual(distance(pose.rightElbow, PullUpPose.rightHand), PullUpPose.forearm, accuracy: 0.001)
-            XCTAssertEqual(pose.leftElbow.x + pose.rightElbow.x, 360, accuracy: 0.001)
-            XCTAssertGreaterThanOrEqual(pose.drop, 0)
-            XCTAssertLessThanOrEqual(pose.drop, 80)
-        }
-        XCTAssertEqual(PullUpPose(time: 0).drop, 0, accuracy: 0.001)
-        XCTAssertEqual(PullUpPose(time: 1.8).drop, 80, accuracy: 0.001)
-        XCTAssertEqual(PullUpPose(time: 3.6).drop, 0, accuracy: 0.001)
-        XCTAssertEqual(PullUpPose(time: 0.001).drop, PullUpPose(time: 3.599).drop, accuracy: 0.001)
-    }
-
-    func testPullUpWholeMotionFitsAboveGroundOnSmallAndLargePhones() {
-        for size in [CGSize(width: 300, height: 230), CGSize(width: 382, height: 447), CGSize(width: 540, height: 540)] {
-            let layout = PullUpSceneLayout(size: size)
-            XCTAssertGreaterThanOrEqual(layout.origin.x, 0)
-            XCTAssertGreaterThanOrEqual(layout.origin.y, 0)
-            XCTAssertLessThanOrEqual(layout.origin.x + 360 * layout.scale, size.width + 0.001)
-            XCTAssertLessThanOrEqual(layout.origin.y + 550 * layout.scale, size.height + 0.001)
-            // Lowest toe is at stage y=430 plus the maximum 80-point descent.
-            XCTAssertLessThan(layout.origin.y + 510 * layout.scale, layout.ground)
-        }
-    }
-
-    @MainActor
-    func testRenderPullUpMotionExtremes() throws {
-        let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("OnboardingPreviews", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        for (name, time) in [("pull-up-raised", 0.0), ("pull-up-midpoint", 0.9), ("pull-up-lowered", 1.8)] {
-            let renderer = ImageRenderer(content: PullUpFrame(time: time)
-                .frame(width: 382, height: 447)
-                .background(Brand.background)
-                .environment(\.colorScheme, .dark))
-            renderer.scale = 2
-            let data = try XCTUnwrap(renderer.uiImage?.pngData())
-            XCTAssertGreaterThan(data.count, 10_000)
-            try data.write(to: directory.appendingPathComponent(name + ".png"))
-        }
-    }
-
     func testWebsiteAssetDecodesEveryPoseAndKeepsSourceTiming() throws {
         let runner = try ParticleAnimation.load()
         XCTAssertEqual(runner.metadata.size, 144)
@@ -165,19 +118,12 @@ final class OnboardingTests: XCTestCase {
             ("screen-2-dark", 402, 778, .dark, .large),
             ("screen-2-light", 402, 778, .light, .large),
             ("screen-2-small", 320, 548, .light, .large),
-            ("screen-2-accessible", 402, 778, .dark, .accessibility3),
-            ("screen-3-dark", 402, 778, .dark, .large),
-            ("screen-3-light", 402, 778, .light, .large),
-            ("screen-3-small", 320, 548, .light, .large),
-            ("screen-3-accessible", 402, 778, .dark, .accessibility3)
+            ("screen-2-accessible", 402, 778, .dark, .accessibility3)
         ]
         for (name, width, height, scheme, typeSize) in cases {
             let host = UIHostingController(rootView:
                 Group {
-                    if name.hasPrefix("screen-3") {
-                        OnboardingScreenThree(appearance: .constant(scheme == .dark ? .dark : .light),
-                                              isActive: false, onContinue: {}, onSkip: {})
-                    } else if name.hasPrefix("screen-2") {
+                    if name.hasPrefix("screen-2") {
                         OnboardingScreenTwo(appearance: .constant(scheme == .dark ? .dark : .light),
                                             isActive: false, onContinue: {}, onSkip: {})
                     } else {

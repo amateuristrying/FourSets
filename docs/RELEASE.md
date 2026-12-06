@@ -38,7 +38,7 @@ your accounts or a decision, so they can't be done from here.
 - ✅ Health Connect permissions, the rationale screen and the Android 14+ permission-usage
   entry point.
 - ✅ Automated UI tests (`app/src/androidTest`):
-  - first launch in light mode and the intro handoff;
+  - first launch in light mode and the two-page intro handoff;
   - the saved theme choice;
   - every section in the navigation rail;
   - logging a workout and relaunching;

@@ -82,7 +82,6 @@ private val pages = listOf(
     IntroPage(listOf("Build a", "stronger you", "in motion."), true,
         "FourSets turns your movement data\ninto insights — so you can run farther,\nget stronger, and stay consistent.\nNot as a number, but as progress.",
         54, 43, -1.2f, "Build a stronger you in motion."),
-    IntroPage(listOf("Every", "movement", "counts."), true, null, 54, 43, -1.2f, "Every movement counts."),
 )
 
 /**
@@ -132,8 +131,7 @@ private fun IntroPageContent(index: Int, pager: PagerState) {
         val artwork: Dp = when (index) {
             // Leave room for the headline and four lines of copy (Android type runs taller).
             0 -> (available - 330.dp).coerceIn(190.dp, 430.dp)
-            1 -> (available - 335.dp).coerceIn(190.dp, 460.dp)
-            else -> (available - 195.dp).coerceIn(230.dp, 540.dp)
+            else -> (available - 335.dp).coerceIn(190.dp, 460.dp)
         }
         Column(
             Modifier
@@ -159,8 +157,7 @@ private fun IntroPageContent(index: Int, pager: PagerState) {
             ) {
                 when (index) {
                     0 -> RunnerScene(settled, Modifier.fillMaxSize())
-                    1 -> CheetahScene(settled, Modifier.fillMaxSize())
-                    else -> PullUpScene(settled, Modifier.fillMaxSize())
+                    else -> CheetahScene(settled, Modifier.fillMaxSize())
                 }
             }
             Spacer(Modifier.height(if (index == 0) 20.dp else 26.dp))
@@ -225,7 +222,7 @@ private fun OnboardingFooter(page: Int, onContinue: () -> Unit, onPrevious: () -
         Row(
             Modifier.heightIn(min = 44.dp).semantics {
                 contentDescription = "Introduction progress"
-                stateDescription = "Page ${page + 1} of 3"
+                stateDescription = "Page ${page + 1} of ${pages.size}"
                 customActions = listOf(
                     CustomAccessibilityAction("Previous introduction page") { onPrevious(); true },
                     CustomAccessibilityAction("Next introduction page") { onContinue(); true },
@@ -234,7 +231,7 @@ private fun OnboardingFooter(page: Int, onContinue: () -> Unit, onPrevious: () -
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            repeat(3) { index ->
+            repeat(pages.size) { index ->
                 val active = index == page
                 val width by animateDpAsState(if (active) 22.dp else 10.dp, tween(380, easing = Motion.Emphasized), label = "dot")
                 val color by animateColorAsState(if (active) Brand.ink else Brand.inactive, tween(320), label = "dotColor")
@@ -242,7 +239,7 @@ private fun OnboardingFooter(page: Int, onContinue: () -> Unit, onPrevious: () -
             }
         }
         Spacer(Modifier.weight(1f))
-        val last = page == 2
+        val last = page == pages.lastIndex
         Box(
             Modifier
                 .size(62.dp)

@@ -10,7 +10,6 @@ import com.foursets.app.data.TrainingInsights
 import com.foursets.app.data.WorkoutStore
 import com.foursets.app.home.BodyModel
 import com.foursets.app.onboarding.ParticleAnimation
-import com.foursets.app.onboarding.PullUpPose
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -59,20 +58,6 @@ class PortTests {
         val bytes = File(assets, "runner.bin").readBytes()
         val result = runCatching { ParticleAnimation.parse(File(assets, "runner.json").readText(), bytes.copyOf(bytes.size - 100)) }
         assertTrue(result.isFailure)
-    }
-
-    // ---- Pull-up IK ----
-
-    @Test fun pullUpArmsKeepTheirLength() {
-        for (step in 0..36) {
-            val pose = PullUpPose(step * 0.1f)
-            val upper = hypot(pose.leftElbow.x - pose.leftShoulder.x, pose.leftElbow.y - pose.leftShoulder.y)
-            val fore = hypot(PullUpPose.LEFT_HAND.x - pose.leftElbow.x, PullUpPose.LEFT_HAND.y - pose.leftElbow.y)
-            assertEquals(PullUpPose.UPPER_ARM, upper, 0.01f)
-            assertEquals(PullUpPose.FOREARM, fore, 0.01f)
-        }
-        assertEquals(0f, PullUpPose(0f).drop, 0.001f)
-        assertEquals(80f, PullUpPose(1.8f).drop, 0.001f)
     }
 
     // ---- Body model and picking ----

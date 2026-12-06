@@ -23,6 +23,7 @@ struct OnboardingHeader: View {
 }
 
 struct OnboardingFooter: View {
+    static let pageCount = 2
     var page: Int
     var isActive = true
     var onContinue: () -> Void
@@ -33,7 +34,7 @@ struct OnboardingFooter: View {
     var body: some View {
         HStack {
             HStack(spacing: 8) {
-                ForEach(0..<3) { index in
+                ForEach(0..<Self.pageCount, id: \.self) { index in
                     Capsule().fill(index == page ? Brand.ink : Brand.inactive)
                         .frame(width: index == page && (grown || reduceMotion) ? 22 : 10, height: 10)
                 }
@@ -45,7 +46,7 @@ struct OnboardingFooter: View {
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Introduction progress")
-            .accessibilityValue("Page \(page + 1) of 3")
+            .accessibilityValue("Page \(page + 1) of \(Self.pageCount)")
             .accessibilityAdjustableAction { direction in
                 if direction == .decrement { onPrevious?() }
                 if direction == .increment { onContinue() }
@@ -54,7 +55,7 @@ struct OnboardingFooter: View {
             Spacer()
 
             Button(action: onContinue) {
-                Image(systemName: page == 2 ? "checkmark" : "arrow.right")
+                Image(systemName: isLast ? "checkmark" : "arrow.right")
                     .font(.system(size: 25, weight: .regular))
                     .foregroundStyle(Brand.onInk)
                     .frame(width: 62, height: 62)
@@ -62,10 +63,12 @@ struct OnboardingFooter: View {
                     .contentShape(Circle())
             }
             .buttonStyle(BrandButtonStyle())
-            .accessibilityLabel(page == 2 ? "Finish introduction" : "Continue onboarding")
+            .accessibilityLabel(isLast ? "Finish introduction" : "Continue onboarding")
             .accessibilityIdentifier("onboarding.next")
         }
     }
+
+    private var isLast: Bool { page == Self.pageCount - 1 }
 
     private func grow(_ active: Bool) {
         withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.82).delay(active ? 0.12 : 0)) { grown = active }

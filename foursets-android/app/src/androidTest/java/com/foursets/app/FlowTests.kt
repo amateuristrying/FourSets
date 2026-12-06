@@ -64,7 +64,7 @@ class FlowTests {
         compose.onNodeWithContentDescription("Switch to dark mode").assertExists()
         compose.onNodeWithContentDescription("Continue onboarding").performClick()
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Build a stronger you in motion."), 10_000)
-        compose.onNodeWithContentDescription("Continue onboarding").performClick()
+        // The cheetah page is the last one: its button finishes the introduction.
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Finish introduction"), 10_000)
         compose.onNodeWithContentDescription("Finish introduction").performClick()
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("TAP A MUSCLE · DRAG TO ROTATE"), 10_000)

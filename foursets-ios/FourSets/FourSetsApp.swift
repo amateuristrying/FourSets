@@ -47,19 +47,11 @@ struct OnboardingRootView: View {
                     OnboardingScreenTwo(
                         appearance: $appearance,
                         isActive: page == 1 && !introductionCompleted,
-                        onContinue: { selectPage(2) },
+                        onContinue: { introductionCompleted = true },
                         onSkip: { introductionCompleted = true },
                         onPrevious: { selectPage(0) }
                     )
                     .tag(1)
-                    OnboardingScreenThree(
-                        appearance: $appearance,
-                        isActive: page == 2 && !introductionCompleted,
-                        onContinue: { introductionCompleted = true },
-                        onSkip: { introductionCompleted = true },
-                        onPrevious: { selectPage(1) }
-                    )
-                    .tag(2)
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 .background(Brand.background.ignoresSafeArea())

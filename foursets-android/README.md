@@ -21,7 +21,7 @@ targetSdk 36. The SDK path goes in `local.properties` (`sdk.dir=…`), which is 
 
 | iOS | Android |
 | --- | --- |
-| Three-page introduction, particle runner, cheetah and articulated pull-up athlete | `onboarding/` — same masks, decoder, stippling, IK and timings, drawn with `Canvas` + hardware `drawPoints` |
+| Two-page introduction: particle runner and cheetah | `onboarding/` — same masks, decoder, stippling and timings, drawn with `Canvas` + hardware `drawPoints` |
 | Metal sculpt, depth-tested 1×1 GPU picking | `home/AnatomyView.kt` (GLES 3 on a `TextureView`, same shader maths) and `home/BodyModel.kt` (CPU ray-cast picking over the same mesh) |
 | Muscle callout with connector, exercise picker, log, undo | `home/ExercisePicker.kt` |
 | Right-edge line sidebar with scrubbing and haptics | `home/HomeScreen.kt` (`LineSidebar`) |
@@ -58,7 +58,6 @@ All of it collapses to instant changes when the system's "Remove animations" is 
 
 - particle decoding and frame timing on the real assets
 - truncated-asset rejection
-- pull-up limb lengths
 - body-model validation and counts
 - front-versus-back picking and projection round trips
 - every muscle region being reachable on the mesh
