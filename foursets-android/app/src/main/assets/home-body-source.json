@@ -1,0 +1,18 @@
+{
+  "sourceFile": "muscular_male_posed.glb",
+  "sourceSHA256": "e98c329dee90380d6c8aaf8c4e2ca3467fe299f327a3924a59e04297b57b0a45",
+  "author": "codenamexero (https://sketchfab.com/codenamexero)",
+  "title": "Muscular male posed",
+  "source": "https://sketchfab.com/3d-models/muscular-male-posed-130857abee1447b8b5f4ecb417fbf23f",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "sourceVertexCount": 1260474,
+  "sourceTriangleCount": 2320064,
+  "vertexCount": 90188,
+  "triangleCount": 179989,
+  "radius": 0.27705359191313195,
+  "byteCount": 4324396,
+  "format": "FSB3; little-endian uint32 vertexCount,indexCount; float32 radius; packed float32 position/normal; uint32 indices",
+  "changes": "Scene transforms baked; uniformly normalized and grounded; primitive seams welded; simplified to 180,000 triangles; angle-weighted surface normals rebuilt and smoothed across shared edges. App materials adapted for dark/light themes.",
+  "simplifier": "fast-simplification 0.1.13, build time only",
+  "generatorSHA256": "c8196439b43b9b2b3fc388c5c76117a734a3c9f0e378fcf572110496ca2dc124"
+}

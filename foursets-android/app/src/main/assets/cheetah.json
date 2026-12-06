@@ -1,0 +1,37 @@
+{
+  "size": 224,
+  "height": 134,
+  "durations": [
+    167,
+    166,
+    167,
+    167,
+    166,
+    167,
+    167,
+    166,
+    167
+  ],
+  "posterFrame": 0,
+  "source": "cheetah-running.mp4",
+  "sourceSHA256": "a3ac73ccb93f40c6a2adc0435a5bd18c023c28c92ff2dbc24bcb4409dcf25360",
+  "sourceFrames": [
+    0,
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40
+  ],
+  "sourceFPS": 30,
+  "crop": [
+    68,
+    184,
+    652,
+    534
+  ],
+  "encoding": "zero-run: 0..127 skip n+1; 128..255 copy n-127"
+}

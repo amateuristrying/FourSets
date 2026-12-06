@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  FourSets privacy manifest.
+  No tracking, no tracking domains, and no data collected: workouts, meals, photos,
+  plans and Apple Health readings stay on the device and are never transmitted.
+  (A recap the person shares through the system share sheet is sent by them, not
+  collected by the app.)
+  Required-reason API: UserDefaults (including @AppStorage) stores the app's own
+  settings — appearance, introduction completion, preferred name, weekly intention,
+  activity map toggle and whether Apple Health was requested.
+-->
+<plist version="1.0">
+<dict>
+    <key>NSPrivacyTracking</key>
+    <false/>
+    <key>NSPrivacyTrackingDomains</key>
+    <array/>
+    <key>NSPrivacyCollectedDataTypes</key>
+    <array/>
+    <key>NSPrivacyAccessedAPITypes</key>
+    <array>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array>
+                <string>CA92.1</string>
+            </array>
+        </dict>
+    </array>
+</dict>
+</plist>

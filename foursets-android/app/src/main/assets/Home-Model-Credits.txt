@@ -1,0 +1,6 @@
+Muscular male posed by codenamexero (https://sketchfab.com/codenamexero)
+https://sketchfab.com/3d-models/muscular-male-posed-130857abee1447b8b5f4ecb417fbf23f
+Licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+FourSets modifications: Scene transforms baked; uniformly normalized and grounded; primitive seams welded; simplified to 180,000 triangles; angle-weighted surface normals rebuilt and smoothed across shared edges. App materials adapted for dark/light themes.
+Original user-supplied GLB is unchanged.

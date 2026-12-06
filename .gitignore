@@ -36,13 +36,27 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-# generated native folders
-/ios
-/android
+# Expo-generated native folders (prototype only)
+foursets-prototype/ios
+foursets-prototype/android
 
-# Standalone SwiftUI app (native/ is intentionally tracked)
-native/build/
-native/DerivedData/
+# iOS app (foursets-ios/)
+foursets-ios/build/
+foursets-ios/DerivedData/
 *.xcuserstate
 xcuserdata/
 *.xcresult
+
+# Android app (foursets-android/)
+foursets-android/.gradle/
+foursets-android/build/
+foursets-android/app/build/
+foursets-android/local.properties
+foursets-android/keystore.properties
+*.keystore
+foursets-android/.idea/
+foursets-android/captures/
+*.iml
+.externalNativeBuild/
+.cxx/
+

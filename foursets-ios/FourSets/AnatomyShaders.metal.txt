@@ -1,0 +1,115 @@
+#include <metal_stdlib>
+using namespace metal;
+
+// Kept in step with Android's AnatomyView.kt GLSL: same camera, lights, curvature
+// shading and activity colours.
+
+struct BodyVertex { packed_float3 position; packed_float3 normal; };
+struct BodyUniforms {
+    float4 viewport; // width, height, uniform model scale, dark mode
+    float4 orientation; // cos(yaw), sin(yaw), activity on, model radius
+};
+float3 turn(float3 p, constant BodyUniforms &u) {
+    return float3(u.orientation.x*p.x+u.orientation.y*p.z, p.y,
+                  -u.orientation.y*p.x+u.orientation.x*p.z);
+}
+struct SurfaceOut {
+    float4 position [[position]];
+    float3 normal;
+    float3 modelPosition;
+    float2 curvature;
+    float depth;
+    float effort;
+    float coverage;
+};
+SurfaceOut projectBody(uint id, const device BodyVertex *vertices, constant BodyUniforms &u) {
+    float3 original = float3(vertices[id].position);
+    float3 p = turn(original,u);
+    SurfaceOut out;
+    out.position = float4(p.x*u.viewport.z*2/u.viewport.x,
+                          -0.92+p.y*u.viewport.z*2/u.viewport.y, 0.5-p.z*0.8, 1);
+    out.normal = turn(float3(vertices[id].normal),u);
+    out.modelPosition = original;
+    out.curvature = float2(0);
+    out.depth = clamp(p.z / max(u.orientation.w, 0.01) * 0.5 + 0.5, 0.0, 1.0);
+    out.effort = 0;
+    out.coverage = 0;
+    return out;
+}
+vertex SurfaceOut bodyVertex(uint id [[vertex_id]], const device BodyVertex *vertices [[buffer(0)]],
+                            constant BodyUniforms &u [[buffer(1)]],
+                            const device float *regions [[buffer(2)]],
+                            constant float *levels [[buffer(3)]],
+                            const device float2 *curvature [[buffer(4)]]) {
+    SurfaceOut out = projectBody(id, vertices, u);
+    out.curvature = curvature[id];
+    int region = int(regions[id]);
+    out.effort = region >= 0 && region < 11 ? levels[region] : 0;
+    out.coverage = region >= 0 && region < 11 ? 1 : 0;
+    return out;
+}
+fragment float4 bodyFragment(SurfaceOut in [[stage_in]], constant BodyUniforms &u [[buffer(1)]]) {
+    float3 n = normalize(in.normal);
+    float3 view = float3(0,0,1);
+    // Studio rig: key from upper left, soft fill from the right, back light for the rim.
+    float3 keyDirection = normalize(float3(-0.55,0.70,0.62));
+    float3 fillDirection = normalize(float3(0.80,0.10,0.45));
+    float3 backDirection = normalize(float3(0.35,0.55,-0.75));
+    float key = clamp((dot(n,keyDirection)+0.12)/1.12, 0.0, 1.0);   // slightly wrapped
+    key = key*key*(3.0-2.0*key);                                       // firmer terminator
+    float fill = max(0.0,dot(n,fillDirection));
+    float facing = max(0.0,dot(n,view));
+    float rim = pow(1.0-facing,2.6)*(0.35+0.65*max(0.0,dot(n,backDirection)+0.4));
+    float sky = n.y*0.5+0.5;
+
+    // Groove (+) and ridge (−) definition from the mesh curvature.
+    float groove = clamp(in.curvature.x*0.30+in.curvature.y*0.62, 0.0, 1.6);
+    float ridge = clamp(-(in.curvature.x*0.55+in.curvature.y*0.45), 0.0, 1.3);
+    float occlusion = 1.0-0.70*smoothstep(0.12,1.3,groove);
+    float specular = pow(max(0.0,dot(n,normalize(keyDirection+view))),34.0)*(1.0-0.7*smoothstep(0.0,1.0,groove));
+    float depth = mix(0.72,1.0,in.depth);                    // far side recedes
+    float feet = smoothstep(0.0,0.25,in.modelPosition.y);    // darker toward the floor
+
+    bool dark = u.viewport.w>0.5;
+    float3 color;
+    if (dark) {
+        float3 lime = float3(0.91,1.0,0.42);
+        float ambient = mix(0.025,0.075,sky);
+        color = lime*((ambient+key*0.74+fill*0.10)*occlusion*depth*mix(0.75,1.0,feet));
+        color += lime*ridge*0.16*key;
+        color += float3(0.82,0.95,0.30)*rim*0.34;
+        color += float3(0.96,1.0,0.72)*specular*0.30;
+    } else {
+        // Graphite clay on white: a lighter body with deep crevices reads as sculpted form.
+        float3 clay = float3(0.47,0.48,0.50);
+        float ambient = mix(0.12,0.27,sky);
+        color = clay*((ambient+key*0.96+fill*0.14)*occlusion*depth*mix(0.8,1.0,feet));
+        color += float3(0.14)*ridge*key;
+        color += float3(0.36,0.37,0.39)*specular;
+        color = mix(color, float3(0.06,0.065,0.07), pow(1.0-facing,3.0)*0.55);  // dark contour
+    }
+    if (u.orientation.z > 0.5 && in.coverage > 0) {
+        float t = clamp(in.effort, 0.0, 1.0);
+        float3 red = float3(1.0,0.27,0.22);
+        float3 amber = float3(1.0,0.77,0.24);
+        float3 green = float3(0.24,0.92,0.48);
+        float3 activityColor = t < 0.5 ? mix(red,amber,t*2) : mix(amber,green,(t-0.5)*2);
+        float3 mapped = activityColor*(0.14+key*0.62+fill*0.13)*occlusion*depth + rim*activityColor*0.20 + specular*0.15;
+        color = mix(color, mapped, 0.86);
+    }
+    return float4(clamp(color,0.0,1.0),1.0);
+}
+
+// One-pixel, depth-tested picking pass. The camera and geometry are identical
+// to the visible pass; recenter the requested pixel into a 1 × 1 render target.
+// Return the true surface position, including the frontmost unselectable parts.
+vertex SurfaceOut pickVertex(uint id [[vertex_id]], const device BodyVertex *vertices [[buffer(0)]],
+                             constant BodyUniforms &u [[buffer(1)]],
+                             constant float2 &sampleNDC [[buffer(2)]]) {
+    SurfaceOut out = projectBody(id, vertices, u);
+    out.position.xy = (out.position.xy - sampleNDC) * u.viewport.xy;
+    return out;
+}
+fragment float4 pickFragment(SurfaceOut in [[stage_in]]) {
+    return float4(in.modelPosition, 1.0);
+}
