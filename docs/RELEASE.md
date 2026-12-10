@@ -73,6 +73,30 @@ your accounts or a decision, so they can't be done from here.
   - add the privacy policy URL.
 - [ ] Confirm the application ID. It's currently `com.foursets.app`.
 
+## Android: direct download from the website
+
+FourSets is also offered as an APK on https://foursets.pages.dev, outside Google Play.
+
+- ✅ Release key: `~/.foursets-signing/foursets-release.jks` (alias `foursets`, passwords in
+  `README-PASSWORDS.txt` next to it). SHA-256
+  `64:AB:7C:27:D6:2B:B2:D3:D6:F1:76:2D:51:AE:74:3A:04:4A:96:0D:6F:88:E4:CD:AD:D1:D6:B9:93:67:DC:41`.
+  **Back this folder up.** Without it, website users can't update without uninstalling.
+- ✅ CI: `.github/workflows/android-release.yml` restores the key from the
+  `FOURSETS_KEYSTORE_BASE64`, `FOURSETS_KEYSTORE_PASSWORD`, `FOURSETS_KEY_ALIAS` and
+  `FOURSETS_KEY_PASSWORD` secrets, runs the unit tests, builds a signed APK, checks the
+  certificate and publishes it as the latest GitHub release.
+- To ship an update, tag a commit and push the tag:
+
+  ```bash
+  git tag android-v1.0.1 && git push origin refs/tags/android-v1.0.1
+  ```
+
+  The website links to `releases/latest/download/foursets-android.apk`, so it serves the new
+  version automatically.
+- When you move to Google Play, choose **Use my own app signing key** with this key (or
+  people who installed from the website will need to uninstall first), and add the Play
+  fingerprint to the website's `assetlinks.json`.
+
 ## Known limits (not blockers)
 
 - No accounts, cloud sync or backup across devices. Data stays on one device.

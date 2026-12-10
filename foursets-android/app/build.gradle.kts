@@ -8,13 +8,16 @@ plugins {
 }
 
 // Release signing comes from foursets-android/keystore.properties (never committed):
-//   storeFile=/absolute/path/to/foursets-upload.jks
-//   storePassword=…  keyAlias=foursets-upload  keyPassword=…
-// Without it, release builds are produced unsigned (sign them in CI or Play App Signing).
+//   storeFile=/absolute/path/to/foursets-release.jks
+//   storePassword=…  keyAlias=foursets  keyPassword=…
+// or, in CI (.github/workflows/android-release.yml), from the environment:
+//   FOURSETS_KEYSTORE_PATH, FOURSETS_KEYSTORE_PASSWORD, FOURSETS_KEY_ALIAS, FOURSETS_KEY_PASSWORD.
+// Without either, release builds are produced unsigned.
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
+val envKeystore = System.getenv("FOURSETS_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
 
 android {
     namespace = "com.foursets.app"
@@ -27,8 +30,9 @@ android {
         applicationId = "com.foursets.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // CI passes -PversionCode / -PversionName from the release tag.
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("versionName") as String?) ?: "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -39,6 +43,13 @@ android {
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        } else if (envKeystore != null) {
+            create("release") {
+                storeFile = envKeystore
+                storePassword = System.getenv("FOURSETS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("FOURSETS_KEY_ALIAS")
+                keyPassword = System.getenv("FOURSETS_KEY_PASSWORD")
             }
         }
     }
