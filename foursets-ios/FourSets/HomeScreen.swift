@@ -36,6 +36,7 @@ struct HomeScreen: View {
     @StateObject private var workouts = WorkoutStore()
     @StateObject private var personal = PersonalStore()
     @StateObject private var health = HealthDataStore()
+    @StateObject private var profiles: ProfileStore
     @State private var selectedMuscle: MuscleRegion?
     @State private var surfaceSelection: MuscleSelection?
     @State private var bodyFrame: CGRect = .zero
@@ -43,12 +44,13 @@ struct HomeScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(appearance: Binding<AppAppearance>, initialSection: HomeSection = .home,
-         workouts: WorkoutStore? = nil, personal: PersonalStore? = nil,
+         workouts: WorkoutStore? = nil, personal: PersonalStore? = nil, profiles: ProfileStore? = nil,
          onReplayIntroduction: @escaping () -> Void = {}) {
         _appearance = appearance
         _section = State(initialValue: initialSection)
         _workouts = StateObject(wrappedValue: workouts ?? WorkoutStore())
         _personal = StateObject(wrappedValue: personal ?? PersonalStore())
+        _profiles = StateObject(wrappedValue: profiles ?? ProfileStore())
         self.onReplayIntroduction = onReplayIntroduction
     }
 
@@ -61,7 +63,7 @@ struct HomeScreen: View {
                     Group {
                         switch section {
                         case .home: homeFigure
-                        case .timeline: TimelineScreen(workouts: workouts, personal: personal)
+                        case .timeline: TimelineScreen(workouts: workouts, personal: personal, profiles: profiles)
                         case .dashboard: DashboardScreen(workouts: workouts, health: health)
                         case .nutrition: NutritionScreen(store: personal)
                         case .socials: SocialsScreen(workouts: workouts)
@@ -108,13 +110,13 @@ struct HomeScreen: View {
         .foregroundStyle(Brand.ink)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: section)
         .sheet(isPresented: $showingAccount) {
-            GuestAccountSheet(appearance: $appearance, onReplay: onReplayIntroduction)
+            GuestAccountSheet(appearance: $appearance, profiles: profiles, onReplay: onReplayIntroduction)
         }
         .sheet(item: $action) { selected in
             if selected == .register {
                 WorkoutJournalSheet(store: workouts)
             } else if selected == .schedule {
-                PlannerSheet(store: personal, workouts: workouts)
+                PlannerSheet(store: personal, workouts: workouts, profiles: profiles)
             } else {
                 LearnSheet(workouts: workouts)
             }
@@ -275,9 +277,11 @@ private struct BodyEntrance: ViewModifier {
 
 private struct GuestAccountSheet: View {
     @Binding var appearance: AppAppearance
+    @ObservedObject var profiles: ProfileStore
     var onReplay: () -> Void
     @AppStorage("foursets.profile.preferredName") private var name = ""
     @Environment(\.dismiss) private var dismiss
+    @State private var editing = false
 
     var body: some View {
         NavigationStack {
@@ -288,7 +292,7 @@ private struct GuestAccountSheet: View {
                         .screenReveal(0)
                     Text("Your space.").font(Brand.headline(34))
                         .screenReveal(1)
-                    Text("You’re exploring as a guest. No sign-in needed yet.")
+                    Text(profiles.profile.account.map { "Signed up with \($0.methodTitle) · \($0.email)" } ?? "You’re exploring as a guest.")
                         .foregroundStyle(Brand.secondary)
                         .screenReveal(2)
                     VStack(alignment: .leading, spacing: 8) {
@@ -300,8 +304,11 @@ private struct GuestAccountSheet: View {
                             .padding(16)
                             .background(Brand.surface, in: RoundedRectangle(cornerRadius: 14))
                             .accessibilityIdentifier("profile.name")
-                        Text("Saved only on this device.")
+                        Text("Your profile is saved on this device.")
                             .font(.footnote).foregroundStyle(Brand.secondary)
+                    }
+                    if profiles.profile.completed {
+                        ProfileSummaryView(profile: profiles.profile, order: 4) { editing = true }
                     }
                     Picker("Appearance", selection: $appearance) {
                         Text("Device").tag(AppAppearance.system)
@@ -333,6 +340,7 @@ private struct GuestAccountSheet: View {
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheet(isPresented: $editing) { ProfileEditorSheet(profiles: profiles) }
         }
         .tint(Brand.ink)
         .preferredColorScheme(appearance.colorScheme)

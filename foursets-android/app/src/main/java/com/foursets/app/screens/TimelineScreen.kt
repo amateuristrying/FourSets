@@ -44,6 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foursets.app.data.MealEntry
 import com.foursets.app.data.PersonalStore
+import com.foursets.app.data.Profile
+import com.foursets.app.data.ProfileStore
+import com.foursets.app.data.SplitDay
 import com.foursets.app.data.WorkoutEntry
 import com.foursets.app.data.WorkoutStore
 import com.foursets.app.ui.Brand
@@ -61,6 +64,7 @@ import com.foursets.app.ui.SmallLabel
 import com.foursets.app.ui.StoreError
 import com.foursets.app.ui.pressable
 import com.foursets.app.ui.reveal
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -78,13 +82,15 @@ private sealed interface JournalEvent {
 }
 
 @Composable
-fun TimelineScreen(workouts: WorkoutStore, personal: PersonalStore) {
+fun TimelineScreen(workouts: WorkoutStore, personal: PersonalStore, profiles: ProfileStore) {
     var day by rememberSaveable { mutableStateOf(Dates.today()) }
     var showLog by remember { mutableStateOf(false) }
     var showPlanner by remember { mutableStateOf(false) }
     var entry by remember { mutableStateOf<WorkoutEntry?>(null) }
     var meal by remember { mutableStateOf<MealEntry?>(null) }
-    val dates = remember { (-6..0).map { Dates.today().plusDays(it.toLong()) } }
+    // The current week, Monday to Sunday, so the split reads as a calendar.
+    val dates = remember { Dates.today().with(DayOfWeek.MONDAY).let { start -> (0..6).map { start.plusDays(it.toLong()) } } }
+    val profile = profiles.profile
 
     SectionPage {
         SectionHeading("Timeline", "One day at a time", "Small entries. A story of showing up.")
@@ -102,12 +108,20 @@ fun TimelineScreen(workouts: WorkoutStore, personal: PersonalStore) {
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(50)).background(background)
                         .pressable { day = date }.padding(vertical = 13.dp)
-                        .semantics { contentDescription = Dates.dayLong(date); selected = isSelected },
+                        .semantics {
+                            contentDescription = Dates.dayLong(date) + if (profile.completed) ", ${profile.split(date.dayOfWeek).summary}" else ""
+                            selected = isSelected
+                        },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), fontSize = 11.sp, color = Brand.ink)
                     Text("${date.dayOfMonth}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Brand.ink)
+                    if (profile.completed) {
+                        val split = profile.split(date.dayOfWeek)
+                        Text(split.short, fontSize = 9.sp, maxLines = 1, color = if (split == SplitDay.Rest) Brand.secondary else Brand.ink,
+                            fontWeight = if (split == SplitDay.Rest) FontWeight.Normal else FontWeight.SemiBold)
+                    }
                     Box(Modifier.size(4.dp).clip(CircleShape).background(if (workouts.on(date).isEmpty()) Color.Transparent else Brand.ink))
                 }
             }
@@ -115,7 +129,7 @@ fun TimelineScreen(workouts: WorkoutStore, personal: PersonalStore) {
 
         // The whole day's journal dissolves to the newly chosen day.
         AnimatedContent(day, transitionSpec = { Motion.fadeThrough() }, label = "timelineDay") { current ->
-            DayJournal(current, workouts, personal, onEntry = { entry = it }, onMeal = { meal = it })
+            DayJournal(current, workouts, personal, profile, onEntry = { entry = it }, onMeal = { meal = it })
         }
 
         Row(Modifier.fillMaxWidth().reveal(5), verticalAlignment = Alignment.CenterVertically) {
@@ -148,7 +162,7 @@ fun TimelineScreen(workouts: WorkoutStore, personal: PersonalStore) {
     }
 
     if (showLog) WorkoutJournalSheet(workouts) { showLog = false }
-    if (showPlanner) PlannerSheet(personal, workouts) { showPlanner = false }
+    if (showPlanner) PlannerSheet(personal, workouts, profiles) { showPlanner = false }
     entry?.let { WorkoutDetailSheet(it, workouts) { entry = null } }
     meal?.let { MealEditor(personal, existing = it, initialDate = it.localDate) { meal = null } }
 }
@@ -158,6 +172,7 @@ private fun DayJournal(
     day: LocalDate,
     workouts: WorkoutStore,
     personal: PersonalStore,
+    profile: Profile,
     onEntry: (WorkoutEntry) -> Unit,
     onMeal: (MealEntry) -> Unit,
 ) {
@@ -165,6 +180,16 @@ private fun DayJournal(
     val dayMeals = personal.meals.filter { it.localDate == day }
     val events = (dayWorkouts.map { JournalEvent.Workout(it) } + dayMeals.map { JournalEvent.Meal(it) }).sortedByDescending { it.date }
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        if (profile.completed) {
+            val split = profile.split(day.dayOfWeek)
+            JournalCard(Modifier.reveal(3)) {
+                Text("PLANNED · " + day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()).uppercase(), style = Brand.eyebrow, color = Brand.secondary)
+                Spacer(Modifier.size(8.dp))
+                Text(if (split == SplitDay.Rest) "Rest day" else "${split.title} day", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Brand.ink)
+                Spacer(Modifier.size(4.dp))
+                Text(split.muscles, fontSize = 13.sp, color = Brand.secondary)
+            }
+        }
         JournalCard(Modifier.reveal(3)) {
             Row {
                 MetricValue("${dayWorkouts.sumOf { it.sets }}", "sets logged", Modifier.weight(1f))

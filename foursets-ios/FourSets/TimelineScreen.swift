@@ -3,6 +3,7 @@ import SwiftUI
 struct TimelineScreen: View {
     @ObservedObject var workouts: WorkoutStore
     @ObservedObject var personal: PersonalStore
+    @ObservedObject var profiles: ProfileStore
     @State private var date = Date.now
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showLog = false
@@ -11,13 +12,20 @@ struct TimelineScreen: View {
     @State private var meal: MealEntry?
     private var dayWorkouts: [WorkoutEntry] { workouts.today(at: date) }
     private var dayMeals: [MealEntry] { personal.meals.filter { Calendar.current.isDate($0.date, inSameDayAs: date) } }
-    private var dates: [Date] { (-6...0).map { Calendar.current.date(byAdding: .day, value: $0, to: .now)! } }
+    /// The current week, Monday to Sunday, so the split reads as a calendar.
+    private var dates: [Date] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let back = (calendar.component(.weekday, from: today) + 5) % 7
+        let monday = calendar.date(byAdding: .day, value: -back, to: today)!
+        return (0...6).map { calendar.date(byAdding: .day, value: $0, to: monday)! }
+    }
 
     var body: some View {
         SectionPage {
             SectionHeading(section: .timeline, eyebrow: "One day at a time", message: "Small entries. A story of showing up.")
             HStack {
-                DatePicker("Your day", selection: $date, in: ...Date.now, displayedComponents: .date)
+                DatePicker("Your day", selection: $date, displayedComponents: .date)
                     .labelsHidden().datePickerStyle(.compact)
                 Spacer()
                 Button { showLog = true } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
@@ -30,14 +38,35 @@ struct TimelineScreen: View {
                         VStack(spacing: 8) {
                             Text(day.formatted(.dateTime.weekday(.narrow))).font(.caption2)
                             Text(day.formatted(.dateTime.day())).font(.subheadline.weight(.semibold))
+                            if profiles.profile.completed {
+                                let split = profiles.profile.split(on: day)
+                                Text(split.short).font(.system(size: 9, weight: split == .rest ? .regular : .semibold))
+                                    .lineLimit(1).minimumScaleFactor(0.8)
+                                    .foregroundStyle(split == .rest ? Brand.secondary : Brand.ink)
+                            }
                             Circle().fill(workouts.today(at: day).isEmpty ? .clear : Brand.ink).frame(width: 4, height: 4)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 13)
                         .background(Calendar.current.isDate(day, inSameDayAs: date) ? Brand.ink.opacity(0.13) : .clear, in: Capsule())
-                    }.buttonStyle(.plain).accessibilityLabel(day.formatted(date: .complete, time: .omitted))
+                    }.buttonStyle(.plain)
+                        .accessibilityLabel(day.formatted(date: .complete, time: .omitted) + (profiles.profile.completed ? ", \(profiles.profile.split(on: day).summary)" : ""))
                         .accessibilityAddTraits(Calendar.current.isDate(day, inSameDayAs: date) ? .isSelected : [])
                 }
             }.screenReveal(3)
+            if profiles.profile.completed {
+                let split = profiles.profile.split(on: date)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("PLANNED · \(date.formatted(.dateTime.weekday(.wide)).uppercased())")
+                        .font(.system(.caption2, design: .monospaced)).tracking(2).foregroundStyle(Brand.secondary)
+                    Text(split == .rest ? "Rest day" : "\(split.title) day").font(.title2.weight(.semibold))
+                        .contentTransition(.opacity)
+                    Text(split.muscles).font(.footnote).foregroundStyle(Brand.secondary)
+                }
+                .journalCard()
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("timeline.planned")
+                .screenReveal(3)
+            }
             HStack {
                 MetricValue(value: "\(dayWorkouts.reduce(0) { $0 + $1.sets })", title: "sets logged")
                 MetricValue(value: "\(dayMeals.count)", title: "meals saved")
@@ -87,7 +116,7 @@ struct TimelineScreen: View {
         // Changing day re-flows the journal with fades rather than swapping it in place.
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: date)
         .sheet(isPresented: $showLog) { WorkoutJournalSheet(store: workouts) }
-        .sheet(isPresented: $showPlanner) { PlannerSheet(store: personal, workouts: workouts) }
+        .sheet(isPresented: $showPlanner) { PlannerSheet(store: personal, workouts: workouts, profiles: profiles) }
         .sheet(item: $entry) { WorkoutDetailSheet(entry: $0, store: workouts) }
         .sheet(item: $meal) { MealEditor(store: personal, existing: $0) }
     }

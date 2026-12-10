@@ -25,11 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.foursets.app.data.HealthStore
 import com.foursets.app.data.PersonalStore
+import com.foursets.app.data.ProfileStore
 import com.foursets.app.data.Preferences
 import com.foursets.app.data.WorkoutStore
 import com.foursets.app.home.BodyModel
 import com.foursets.app.home.HomeScreen
-import com.foursets.app.onboarding.OnboardingScreen
+import com.foursets.app.onboarding.OnboardingFlow
 import com.foursets.app.ui.AppAppearance
 import com.foursets.app.ui.Brand
 import com.foursets.app.ui.FourSetsTheme
@@ -54,6 +55,7 @@ private fun FourSetsRoot(activity: ComponentActivity) {
     val preferences = remember { Preferences(context) }
     val workouts = remember { WorkoutStore(context) }
     val personal = remember { PersonalStore(context) }
+    val profiles = remember { ProfileStore(context) }
     val health = remember { HealthStore(context.applicationContext, preferences) }
     val dark = when (preferences.appearance) {
         AppAppearance.System -> isSystemInDarkTheme()
@@ -68,19 +70,20 @@ private fun FourSetsRoot(activity: ComponentActivity) {
         FourSetsTheme(dark) {
             Box(Modifier.fillMaxSize().background(Brand.background)) {
                 // Introduction ↔ Home: a slow dissolve with a slight zoom, never a cut.
+                // Home opens once the introduction has been seen and setup is complete.
                 AnimatedContent(
-                    preferences.introductionCompleted,
+                    preferences.introductionCompleted && profiles.profile.completed,
                     transitionSpec = {
                         (fadeIn(tween(560, delayMillis = 120, easing = Motion.Emphasized)) +
                             scaleIn(tween(700, delayMillis = 120, easing = Motion.Emphasized), initialScale = 0.96f))
                             .togetherWith(fadeOut(tween(260, easing = Motion.Exit)) + scaleOut(tween(320), targetScale = 1.03f))
                     },
                     label = "root",
-                ) { completed ->
-                    if (completed) {
-                        HomeScreen(preferences, workouts, personal, health, onReplayIntroduction = { preferences.updateIntroduction(false) })
+                ) { ready ->
+                    if (ready) {
+                        HomeScreen(preferences, workouts, personal, profiles, health, onReplayIntroduction = { preferences.updateIntroduction(false) })
                     } else {
-                        OnboardingScreen(preferences.appearance, preferences::updateAppearance, onFinish = { preferences.updateIntroduction(true) })
+                        OnboardingFlow(preferences, profiles)
                     }
                 }
             }

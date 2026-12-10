@@ -1,7 +1,15 @@
 package com.foursets.app
 
 import com.foursets.app.data.Exercise
+import com.foursets.app.data.Body
+import com.foursets.app.data.BmiCategory
 import com.foursets.app.data.HealthStore
+import com.foursets.app.data.MuscleGroup
+import com.foursets.app.data.Profile
+import com.foursets.app.data.ProfileStore
+import com.foursets.app.data.Sex
+import com.foursets.app.data.SplitDay
+import com.foursets.app.data.SplitPreset
 import com.foursets.app.data.MuscleRegion
 import com.foursets.app.data.PersonalStore
 import com.foursets.app.data.PlannedWorkout
@@ -211,5 +219,51 @@ class PortTests {
         assertEquals(150L, HealthStore.mergedDuration(listOf(0L to 100L, 50L to 150L)))
         assertEquals(150L, HealthStore.mergedDuration(listOf(0L to 100L, 200L to 250L, 10L to 20L)))
         assertTrue(abs(HealthStore.mergedDuration(listOf(5L to 5L))) == 0L)
+    }
+
+    // ---- Profile from setup ----
+
+    @Test fun bmiNeedsBothValuesInRange() {
+        assertEquals(23.36, Body.bmi(178.0, 74.0)!!, 0.01)
+        assertNull(Body.bmi(178.0, null))
+        assertNull(Body.bmi(40.0, 74.0))
+        assertEquals(BmiCategory.Underweight, Body.category(18.4))
+        assertEquals(BmiCategory.Healthy, Body.category(24.9))
+        assertEquals(BmiCategory.Overweight, Body.category(25.0))
+        assertEquals(BmiCategory.Obese, Body.category(31.0))
+        assertEquals(72.5, Body.parse(" 72,5 ")!!, 0.001)
+    }
+
+    @Test fun ratingsCountOnePointLowerAndPickTheWeakestGroups() {
+        val profile = Profile(ratings = mapOf(MuscleGroup.Chest to 8, MuscleGroup.Legs to 2, MuscleGroup.Forearms to 1, MuscleGroup.Abs to 3))
+        assertEquals(7, profile.score(MuscleGroup.Chest))
+        assertEquals(0, profile.score(MuscleGroup.Forearms))
+        assertEquals(4, profile.score(MuscleGroup.Back)) // unrated groups default to 5
+        assertEquals(listOf(MuscleGroup.Forearms, MuscleGroup.Legs, MuscleGroup.Abs), profile.focus)
+    }
+
+    @Test fun splitCoversMondayToSaturdayAndSundayRests() {
+        val profile = Profile(schedule = SplitPreset.BroSplit.days)
+        assertEquals(SplitDay.Chest, profile.split(java.time.DayOfWeek.MONDAY))
+        assertEquals(SplitDay.Abs, profile.split(java.time.DayOfWeek.SATURDAY))
+        assertEquals(SplitDay.Rest, profile.split(java.time.DayOfWeek.SUNDAY))
+        assertEquals(SplitPreset.BroSplit, SplitPreset.matching(profile.schedule))
+        assertNull(SplitPreset.matching(listOf(SplitDay.Push, SplitDay.Rest, SplitDay.Rest, SplitDay.Rest, SplitDay.Rest, SplitDay.Rest)))
+        assertEquals("Push · Chest · Shoulders · Triceps", SplitDay.Push.summary)
+        assertEquals("Chest", SplitDay.Chest.summary)
+    }
+
+    @Test fun profilePersistsAndIsCleanedOnSave() {
+        val dir = temporaryDirectory()
+        val store = ProfileStore(dir)
+        assertFalse(store.profile.completed)
+        assertTrue(store.save(Profile(age = 29, sex = Sex.Male, heightCm = 178.0, weightKg = 74.0,
+            ratings = mapOf(MuscleGroup.Chest to 14), schedule = listOf(SplitDay.Push), completed = true)))
+        val reopened = ProfileStore(dir).profile
+        assertTrue(reopened.completed)
+        assertEquals(29, reopened.age)
+        assertEquals(Sex.Male, reopened.sex)
+        assertEquals(10, reopened.rating(MuscleGroup.Chest))
+        assertEquals(listOf(SplitDay.Push) + List(5) { SplitDay.Rest }, reopened.schedule)
     }
 }

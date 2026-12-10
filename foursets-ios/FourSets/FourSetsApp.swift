@@ -21,14 +21,16 @@ struct FourSetsApp: App {
 struct OnboardingRootView: View {
     @AppStorage("foursets.appearance") private var appearance = AppAppearance.light
     @AppStorage("foursets.introduction.completed") private var introductionCompleted = false
-    @State private var page = 0
+    @StateObject private var profiles = ProfileStore()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Home opens once the introduction has been seen and setup is complete.
+    private var ready: Bool { introductionCompleted && profiles.profile.completed }
 
     var body: some View {
         Group {
-            if introductionCompleted {
-                HomeScreen(appearance: $appearance) {
-                    page = 0
+            if ready {
+                HomeScreen(appearance: $appearance, profiles: profiles) {
                     introductionCompleted = false
                 }
                 .transition(.asymmetric(
@@ -36,38 +38,16 @@ struct OnboardingRootView: View {
                     removal: .opacity.combined(with: .scale(scale: 1.03)).animation(.easeIn(duration: 0.26))
                 ))
             } else {
-                TabView(selection: $page) {
-                    OnboardingScreenOne(
-                        appearance: $appearance,
-                        isActive: page == 0 && !introductionCompleted,
-                        onContinue: { selectPage(1) },
-                        onSkip: { introductionCompleted = true }
-                    )
-                    .tag(0)
-                    OnboardingScreenTwo(
-                        appearance: $appearance,
-                        isActive: page == 1 && !introductionCompleted,
-                        onContinue: { introductionCompleted = true },
-                        onSkip: { introductionCompleted = true },
-                        onPrevious: { selectPage(0) }
-                    )
-                    .tag(1)
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .background(Brand.background.ignoresSafeArea())
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .scale(scale: 0.96)).animation(.easeOut(duration: 0.6).delay(0.12)),
-                    removal: .opacity.combined(with: .scale(scale: 1.03)).animation(.easeIn(duration: 0.26))
-                ))
+                OnboardingFlowView(appearance: $appearance, profiles: profiles, startsAtIntro: !introductionCompleted)
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .scale(scale: 0.96)).animation(.easeOut(duration: 0.6).delay(0.12)),
+                        removal: .opacity.combined(with: .scale(scale: 1.03)).animation(.easeIn(duration: 0.26))
+                    ))
             }
         }
-        // Introduction ↔ Home is a slow dissolve with a slight zoom, never a cut.
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: introductionCompleted)
+        // Onboarding ↔ Home is a slow dissolve with a slight zoom, never a cut.
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: ready)
         .tint(Brand.ink)
         .preferredColorScheme(appearance.colorScheme)
-    }
-
-    private func selectPage(_ index: Int) {
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { page = index }
     }
 }

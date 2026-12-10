@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import com.foursets.app.data.HealthStore
 import com.foursets.app.data.MuscleRegion
 import com.foursets.app.data.PersonalStore
+import com.foursets.app.data.ProfileStore
 import com.foursets.app.data.Preferences
 import com.foursets.app.data.TrainingInsights
 import com.foursets.app.data.WorkoutStore
@@ -117,6 +118,7 @@ fun HomeScreen(
     preferences: Preferences,
     workouts: WorkoutStore,
     personal: PersonalStore,
+    profiles: ProfileStore,
     health: HealthStore,
     onReplayIntroduction: () -> Unit,
 ) {
@@ -156,7 +158,7 @@ fun HomeScreen(
                                 onChoose = { selected = Selected(it, null) },
                                 onPositioned = { origin, size -> bodyOrigin = origin; bodySize = size },
                             )
-                            HomeSection.Timeline -> TimelineScreen(workouts, personal)
+                            HomeSection.Timeline -> TimelineScreen(workouts, personal, profiles)
                             HomeSection.Dashboard -> DashboardScreen(workouts, health)
                             HomeSection.Nutrition -> NutritionScreen(personal)
                             HomeSection.Socials -> SocialsScreen(workouts, preferences)
@@ -193,10 +195,10 @@ fun HomeScreen(
         }
     }
 
-    if (showingAccount) AccountSheet(preferences, onDismiss = { showingAccount = false }, onReplay = onReplayIntroduction)
+    if (showingAccount) AccountSheet(preferences, profiles, onDismiss = { showingAccount = false }, onReplay = onReplayIntroduction)
     when (action) {
         HomeAction.Register -> WorkoutJournalSheet(workouts) { action = null }
-        HomeAction.Schedule -> PlannerSheet(personal, workouts) { action = null }
+        HomeAction.Schedule -> PlannerSheet(personal, workouts, profiles) { action = null }
         HomeAction.Learn -> LearnSheet(workouts) { action = null }
         null -> Unit
     }

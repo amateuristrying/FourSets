@@ -123,13 +123,8 @@ final class OnboardingTests: XCTestCase {
         for (name, width, height, scheme, typeSize) in cases {
             let host = UIHostingController(rootView:
                 Group {
-                    if name.hasPrefix("screen-2") {
-                        OnboardingScreenTwo(appearance: .constant(scheme == .dark ? .dark : .light),
-                                            isActive: false, onContinue: {}, onSkip: {})
-                    } else {
-                        OnboardingScreenOne(appearance: .constant(scheme == .dark ? .dark : .light),
-                                            isActive: false, onContinue: {}, onSkip: {})
-                    }
+                    IntroPageView(index: name.hasPrefix("screen-2") ? 1 : 0)
+                        .background(Brand.background)
                 }
                     .frame(width: width, height: height)
                     .environment(\.colorScheme, scheme)

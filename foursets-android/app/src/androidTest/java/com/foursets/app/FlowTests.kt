@@ -5,6 +5,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -41,6 +43,7 @@ class FlowTests {
         val context = ApplicationProvider.getApplicationContext<Context>()
         File(context.filesDir, "foursets-workouts.json").delete()
         File(context.filesDir, "foursets-personal.json").delete()
+        File(context.filesDir, "foursets-profile.json").delete()
         context.getSharedPreferences("foursets", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
@@ -52,7 +55,11 @@ class FlowTests {
     private fun launch() { scenario = ActivityScenario.launch(MainActivity::class.java) }
     private fun relaunch() { scenario?.close(); launch() }
 
+    /** Tests that start at Home arrive with setup already done. */
     private fun skipToHome() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        File(context.filesDir, "foursets-profile.json").writeText("""{"age":30,"sex":"female","heightCm":170.0,"weightKg":65.0,"diet":"vegetarian","completed":true}""")
+        relaunch()
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Skip"), 10_000)
         compose.onNodeWithText("Skip").performClick()
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("TAP A MUSCLE · DRAG TO ROTATE"), 10_000)
@@ -67,10 +74,45 @@ class FlowTests {
         // The cheetah page is the last one: its button finishes the introduction.
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Finish introduction"), 10_000)
         compose.onNodeWithContentDescription("Finish introduction").performClick()
+
+        // Sign-up, then the three setup steps.
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Sign up with email"), 10_000)
+        compose.onNodeWithText("Sign up with email").performClick()
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("you@example.com"), 5_000)
+        compose.onNodeWithText("Continue").assertIsNotEnabled()
+        compose.onNodeWithText("you@example.com").performTextInput("alex@example.com")
+        compose.onNodeWithText("Continue").performClick()
+
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("What should we call you?"), 5_000)
+        compose.onNodeWithText("What should we call you?").performTextInput("Alex")
+        compose.onNodeWithText("25").performTextInput("29")
+        compose.onNodeWithContentDescription("Male").performClick()
+        compose.onNodeWithText("175").performTextInput("178")
+        compose.onNodeWithText("Continue").assertIsNotEnabled()
+        compose.onNodeWithText("70").performTextInput("74")
+        // BMI appears as soon as height and weight are both in: 74 / 1.78² = 23.4.
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("BMI 23.4, Healthy range"), 5_000)
+        compose.onNodeWithText("Continue").assertIsEnabled().performClick()
+
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Vegetarian"), 5_000)
+        compose.onNodeWithText("Continue").assertIsNotEnabled()
+        compose.onNodeWithText("Vegetarian").performClick()
+        compose.onNodeWithText("Continue").performClick()
+
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Bro split"), 5_000)
+        compose.onNodeWithText("Bro split").performClick()
+        compose.onNodeWithText("Finish setup").performClick()
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("TAP A MUSCLE · DRAG TO ROTATE"), 10_000)
+
+        // The split fills the calendar and the profile fills Account.
+        compose.onNodeWithContentDescription("Timeline").performClick()
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Delts"), 5_000)
         relaunch()
-        // Completion persists: no introduction on the next launch.
-        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("TAP A MUSCLE · DRAG TO ROTATE"), 10_000)
+        // Completion persists: no introduction or setup on the next launch.
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Timeline"), 10_000)
+        val profile = File(ApplicationProvider.getApplicationContext<Context>().filesDir, "foursets-profile.json").readText()
+        org.junit.Assert.assertTrue(profile, profile.contains("\"age\":29") && profile.contains("\"sex\":\"male\"") &&
+            profile.contains("\"email\":\"alex@example.com\"") && profile.contains("\"chest\",\"back\",\"shoulders\""))
     }
 
     @Test fun themeChoicePersistsAcrossLaunches() {

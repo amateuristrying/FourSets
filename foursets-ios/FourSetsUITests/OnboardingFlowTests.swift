@@ -2,59 +2,103 @@ import XCTest
 
 final class OnboardingFlowTests: XCTestCase {
     @MainActor
-    func testBothPagesThemePersistenceSwipeBackAndFinalHandoff() throws {
+    func testIntroductionSignUpSetupAndHandoffToHome() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-reset-introduction"]
+        let journal = UUID().uuidString
+        app.launchArguments = ["-reset-introduction", "-isolated-journal", journal]
         app.launch()
         let next = app.buttons["onboarding.next"].firstMatch
         let theme = app.buttons["appearance.toggle"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 10))
-        if theme.label == "Switch to dark mode" { theme.tap() }
+        if theme.label == "Switch to light mode" { theme.tap() }
         next.tap()
         let headline = app.descendants(matching: .any).matching(identifier: "onboarding.headline").firstMatch
         let secondPage = NSPredicate(format: "label == %@", "Build a stronger you in motion.")
         expectation(for: secondPage, evaluatedWith: headline)
         waitForExpectations(timeout: 5)
-        XCTAssertEqual(theme.label, "Switch to light mode")
         XCTAssertEqual(next.label, "Finish introduction")
         let progress = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Introduction progress")).firstMatch
         XCTAssertEqual(progress.value as? String, "Page 2 of 2")
-        saveScreenshot(app, named: "screen-2-device-dark")
 
-        theme.tap()
-        XCTAssertEqual(theme.label, "Switch to dark mode")
-        XCTAssertEqual(headline.label, "Build a stronger you in motion.")
-
+        // Pages change on release: swiping right returns to page one.
         app.swipeRight(velocity: .slow)
         let firstPage = NSPredicate(format: "label == %@", "Every body is a system in motion.")
         expectation(for: firstPage, evaluatedWith: headline)
         waitForExpectations(timeout: 5)
-        next.tap()
+        app.swipeLeft(velocity: .slow)
         expectation(for: secondPage, evaluatedWith: headline)
         waitForExpectations(timeout: 5)
         next.tap()
-        XCTAssertTrue(app.buttons["home.account"].waitForExistence(timeout: 5))
-        app.buttons["home.account"].tap()
-        XCTAssertTrue(app.textFields["profile.name"].waitForExistence(timeout: 5))
+
+        // Sign-up.
+        let email = app.buttons["signup.email"]
+        XCTAssertTrue(email.waitForExistence(timeout: 5))
+        saveScreenshot(app, named: "signup-light")
+        email.tap()
+        let field = app.textFields["setup.email"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let proceed = app.buttons["setup.continue"]
+        XCTAssertFalse(proceed.isEnabled)
+        field.tap(); field.typeText("alex@example.com")
+        XCTAssertTrue(proceed.isEnabled)
+        proceed.tap()
+
+        // About you: BMI appears once height and weight are in.
+        let name = app.textFields["setup.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap(); name.typeText("Alex")
+        app.textFields["setup.height"].tap(); app.textFields["setup.height"].typeText("178")
+        app.textFields["setup.weight"].tap(); app.textFields["setup.weight"].typeText("74")
+        let bmi = app.descendants(matching: .any).matching(identifier: "setup.bmi").firstMatch
+        XCTAssertTrue(bmi.waitForExistence(timeout: 5))
+        XCTAssertEqual(bmi.label, "BMI 23.4, Healthy range")
+        saveScreenshot(app, named: "setup-body-light")
+        proceed.tap()
+
+        // Diet and muscle ratings.
+        let vegetarian = app.buttons["setup.diet.vegetarian"]
+        XCTAssertTrue(vegetarian.waitForExistence(timeout: 5))
+        XCTAssertFalse(proceed.isEnabled)
+        vegetarian.tap()
+        let chest = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Chest muscle mass")).firstMatch
+        XCTAssertEqual(chest.value as? String, "5 out of 10")
+        chest.swipeUp()
+        saveScreenshot(app, named: "setup-details-light")
+        proceed.tap()
+
+        // Weekly split.
+        let monday = app.buttons["setup.day.0"]
+        XCTAssertTrue(monday.waitForExistence(timeout: 5))
+        XCTAssertEqual(monday.label, "Monday: Push · Chest · Shoulders · Triceps")
+        app.buttons["Bro split"].tap()
+        XCTAssertEqual(monday.label, "Monday: Chest")
+        saveScreenshot(app, named: "setup-schedule-light")
+        proceed.tap()
+
+        // Home, with the profile in Account.
+        let account = app.buttons["home.account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 8))
+        account.tap()
+        XCTAssertTrue(app.buttons["profile.edit"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Signed up with Email · alex@example.com"].exists)
+        saveScreenshot(app, named: "account-profile-light")
         app.buttons["account.replay"].tap()
         XCTAssertTrue(next.waitForExistence(timeout: 5))
-        XCTAssertEqual(headline.label, "Every body is a system in motion.")
         app.buttons["onboarding.skip"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["home.account"].waitForExistence(timeout: 5))
+        XCTAssertTrue(account.waitForExistence(timeout: 8), "Replaying the introduction returns to Home, not setup")
 
         app.terminate()
-        app.launchArguments = []
+        app.launchArguments = ["-isolated-journal", journal]
         app.launch()
-        XCTAssertTrue(app.buttons["home.account"].waitForExistence(timeout: 10))
-        XCTAssertEqual(theme.label, "Switch to dark mode", "Light appearance persists after relaunch")
-        saveScreenshot(app, named: "home-device-light")
+        XCTAssertTrue(account.waitForExistence(timeout: 10), "Setup is remembered after relaunch")
     }
 
     @MainActor
     func testHomeRotationNavigationScrubbingActionsAndAccount() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["-skip-setup"]
         app.launch()
         if app.buttons["onboarding.skip"].firstMatch.waitForExistence(timeout: 2) {
             app.buttons["onboarding.skip"].firstMatch.tap()
@@ -102,6 +146,7 @@ final class OnboardingFlowTests: XCTestCase {
     func testMuscleTapSearchLogPersistenceAndAccessiblePicker() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["-skip-setup"]
         app.launch()
         if app.buttons["onboarding.skip"].firstMatch.waitForExistence(timeout: 2) {
             app.buttons["onboarding.skip"].firstMatch.tap()
@@ -162,6 +207,7 @@ final class OnboardingFlowTests: XCTestCase {
     func testRearMusclesAfterRotationAndLowerBodyCallout() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments = ["-skip-setup"]
         app.launch()
         if app.buttons["onboarding.skip"].firstMatch.waitForExistence(timeout: 2) {
             app.buttons["onboarding.skip"].firstMatch.tap()

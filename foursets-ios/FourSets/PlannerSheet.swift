@@ -3,7 +3,9 @@ import SwiftUI
 struct PlannerSheet: View {
     @ObservedObject var store: PersonalStore
     @ObservedObject var workouts: WorkoutStore
+    @ObservedObject var profiles: ProfileStore
     @Environment(\.dismiss) private var dismiss
+    @State private var editingSplit = false
     @State private var editing: PlannedWorkout?
     @State private var adding = false
     @State private var showLog = false
@@ -16,6 +18,12 @@ struct PlannerSheet: View {
                         .font(.title2.weight(.semibold)).listRowBackground(Color.clear).screenReveal()
                     Button("Schedule a workout", systemImage: "plus") { adding = true }
                         .accessibilityIdentifier("planner.add")
+                }
+                if profiles.profile.completed {
+                    Section {
+                        WeeklySplitCard(profile: profiles.profile) { editingSplit = true }
+                            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                    }
                 }
                 if store.plans.isEmpty {
                     ContentUnavailableView("Room to move", systemImage: "calendar", description: Text("Pick a day, choose your muscles, and set an intention."))
@@ -56,6 +64,7 @@ struct PlannerSheet: View {
             .navigationTitle("Your plan").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .sheet(isPresented: $adding) { PlanEditor(store: store) }
+            .sheet(isPresented: $editingSplit) { SplitEditorSheet(profiles: profiles) }
             .sheet(item: $editing) { PlanEditor(store: store, existing: $0) }
             .sheet(isPresented: $showLog) { WorkoutJournalSheet(store: workouts) }
             .confirmationDialog("Delete this plan?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {

@@ -340,11 +340,13 @@ fun BrandTextField(
     singleLine: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
     minLines: Int = 1,
+    suffix: String? = null,
 ) {
     TextField(
         value, onValueChange,
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text(placeholder, color = Brand.secondary) },
+        suffix = suffix?.let { { Text(it, color = Brand.secondary) } },
         singleLine = singleLine,
         minLines = minLines,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),

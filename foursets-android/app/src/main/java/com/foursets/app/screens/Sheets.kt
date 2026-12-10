@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import com.foursets.app.data.Exercise
 import com.foursets.app.data.MuscleRegion
 import com.foursets.app.data.PersonalStore
+import com.foursets.app.data.ProfileStore
 import com.foursets.app.data.PlannedWorkout
 import com.foursets.app.data.Preferences
 import com.foursets.app.data.WorkoutEntry
@@ -199,7 +200,8 @@ private fun Labeled(label: String, value: String) {
 // ---------- Planner ----------
 
 @Composable
-fun PlannerSheet(store: PersonalStore, workouts: WorkoutStore, onDismiss: () -> Unit) {
+fun PlannerSheet(store: PersonalStore, workouts: WorkoutStore, profiles: ProfileStore, onDismiss: () -> Unit) {
+    var editingSplit by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PlannedWorkout?>(null) }
     var adding by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
@@ -207,6 +209,7 @@ fun PlannerSheet(store: PersonalStore, workouts: WorkoutStore, onDismiss: () -> 
     BrandSheet("Your plan", onDismiss) {
         SheetScroll {
             Text("Give your next session a place in your day.", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Brand.ink, modifier = Modifier.reveal(0))
+            if (profiles.profile.completed) WeeklySplitCard(profiles.profile, Modifier.reveal(1)) { editingSplit = true }
             GhostButton("Schedule a workout", Modifier.reveal(1), icon = Icons.Outlined.Add) { adding = true }
             if (store.plans.isEmpty()) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 24.dp).reveal(2), horizontalAlignment = Alignment.CenterHorizontally,
@@ -247,6 +250,7 @@ fun PlannerSheet(store: PersonalStore, workouts: WorkoutStore, onDismiss: () -> 
         }
     }
     if (adding) PlanEditor(store, null) { adding = false }
+    if (editingSplit) SplitEditor(profiles) { editingSplit = false }
     editing?.let { PlanEditor(store, it) { editing = null } }
     if (showLog) WorkoutJournalSheet(workouts) { showLog = false }
     deleting?.let { plan ->
@@ -421,20 +425,26 @@ private fun LinkRow(title: String, subtitle: String?, icon: ImageVector?, modifi
 // ---------- Account ----------
 
 @Composable
-fun AccountSheet(preferences: Preferences, onDismiss: () -> Unit, onReplay: () -> Unit) {
+fun AccountSheet(preferences: Preferences, profiles: ProfileStore, onDismiss: () -> Unit, onReplay: () -> Unit) {
     val context = LocalContext.current
+    var editing by remember { mutableStateOf(false) }
+    val profile = profiles.profile
     var credits by remember { mutableStateOf(false) }
     val rotation by animateFloatAsState(if (credits) 180f else 0f, tween(300), label = "creditsChevron")
     BrandSheet("Account", onDismiss) { close ->
         SheetScroll {
             Icon(Icons.Outlined.AccountCircle, null, tint = Brand.ink, modifier = Modifier.size(60.dp).reveal(0))
             Text("Your space.", style = Brand.headline(34.sp), color = Brand.ink, modifier = Modifier.reveal(1))
-            Text("You’re exploring as a guest. No sign-in needed yet.", fontSize = 15.sp, color = Brand.secondary, modifier = Modifier.reveal(2))
+            Text(
+                profile.account?.let { "Signed up with ${it.methodTitle} · ${it.email}" } ?: "You’re exploring as a guest.",
+                fontSize = 15.sp, color = Brand.secondary, modifier = Modifier.reveal(2),
+            )
             Column(Modifier.reveal(3), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Your name", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Brand.ink)
                 BrandTextField(preferences.preferredName, preferences::updatePreferredName, "Preferred name")
-                Text("Saved only on this device.", fontSize = 13.sp, color = Brand.secondary)
+                Text("Your profile is saved on this device.", fontSize = 13.sp, color = Brand.secondary)
             }
+            if (profile.completed) ProfileSummary(profile, order = 4) { editing = true }
             SegmentedControl(
                 listOf(AppAppearance.System to "Device", AppAppearance.Light to "Light", AppAppearance.Dark to "Dark"),
                 preferences.appearance, preferences::updateAppearance, Modifier.reveal(4),
@@ -462,5 +472,6 @@ fun AccountSheet(preferences: Preferences, onDismiss: () -> Unit, onReplay: () -
             }
         }
     }
+    if (editing) ProfileEditor(preferences, profiles) { editing = false }
 }
 

@@ -3,7 +3,7 @@ import XCTest
 final class PersonalFlowTests: XCTestCase {
     @MainActor private func launch() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-isolated-journal", UUID().uuidString]
+        app.launchArguments = ["-isolated-journal", UUID().uuidString, "-skip-setup"]
         app.launch()
         if app.buttons["onboarding.skip"].firstMatch.waitForExistence(timeout: 2) { app.buttons["onboarding.skip"].firstMatch.tap() }
         XCTAssertTrue(app.buttons["home.account"].waitForExistence(timeout: 10))
