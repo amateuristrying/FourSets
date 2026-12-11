@@ -91,16 +91,19 @@ class FlowTests {
         compose.onNodeWithText("What should we call you?").performTextInput("Alex")
         compose.onNodeWithText("25").performTextInput("29")
         compose.onNodeWithContentDescription("Male").performClick()
-        compose.onNodeWithText("175").performTextInput("178")
+        compose.onNodeWithText("5").performTextInput("5")
+        compose.onNodeWithText("9").performTextInput("10")
         compose.onNodeWithText("Continue").assertIsNotEnabled()
         compose.onNodeWithText("70").performTextInput("74")
-        // BMI appears as soon as height and weight are both in: 74 / 1.78² = 23.4.
+        // BMI appears as soon as height and weight are both in: 5′10″ = 177.8 cm, 74 / 1.778² = 23.4.
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("BMI 23.4, Healthy range"), 5_000)
         compose.onNodeWithText("Continue").assertIsEnabled().performClick()
 
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Vegetarian"), 5_000)
         compose.onNodeWithText("Continue").assertIsNotEnabled()
         compose.onNodeWithText("Vegetarian").performClick()
+        // People who eat both select both.
+        compose.onNodeWithText("Non-vegetarian").performClick()
         compose.onNodeWithText("Continue").performClick()
 
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Bro split"), 5_000)
@@ -119,7 +122,8 @@ class FlowTests {
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Timeline"), 10_000)
         val profile = profileJson()
         org.junit.Assert.assertTrue(profile, profile.contains("\"avatar\":\"$avatar\""))
-        org.junit.Assert.assertTrue(profile, profile.contains("\"age\":29") && profile.contains("\"sex\":\"male\"") &&
+        org.junit.Assert.assertTrue(profile, profile.contains("\"age\":29") && profile.contains("\"diet\":\"both\"") &&
+            profile.contains("\"heightCm\":177.8") && profile.contains("\"sex\":\"male\"") &&
             profile.contains("\"email\":\"alex@example.com\"") && profile.contains("\"chest\",\"back\",\"shoulders\""))
     }
 

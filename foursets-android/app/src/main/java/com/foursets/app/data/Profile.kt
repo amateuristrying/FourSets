@@ -13,6 +13,23 @@ import java.time.DayOfWeek
 enum class Diet(val title: String) {
     @SerialName("vegetarian") Vegetarian("Vegetarian"),
     @SerialName("non-vegetarian") NonVegetarian("Non-vegetarian"),
+    /** For people who eat both; picked by selecting both options. */
+    @SerialName("both") Both("Vegetarian & non-vegetarian");
+
+    /** Whether this diet includes [option] (Vegetarian or NonVegetarian). */
+    fun includes(option: Diet): Boolean = this == option || this == Both
+
+    companion object {
+        /** The two options people pick from; choosing both gives [Both]. */
+        val options = listOf(Vegetarian, NonVegetarian)
+
+        /** [current] with [option] switched on or off. Nothing left selected gives null. */
+        fun toggle(current: Diet?, option: Diet): Diet? {
+            val chosen = options.filter { current?.includes(it) == true }.toMutableSet()
+            if (!chosen.remove(option)) chosen += option
+            return when (chosen.size) { 0 -> null; 1 -> chosen.first(); else -> Both }
+        }
+    }
 }
 
 /** The eight groups people rate during setup, each mapped onto the sculpt's regions. */
@@ -102,6 +119,18 @@ object Body {
         bmi < 30.0 -> BmiCategory.Overweight
         else -> BmiCategory.Obese
     }
+
+    /** Height from feet and inches, in centimetres (how profiles store it). */
+    fun cm(feet: Int, inches: Int): Double = (feet * 12 + inches) * 2.54
+
+    /** Whole feet and inches, rounded to the nearest inch. */
+    fun feetAndInches(cm: Double): Pair<Int, Int> {
+        val total = Math.round(cm / 2.54).toInt()
+        return total / 12 to total % 12
+    }
+
+    /** e.g. 5′ 10″ */
+    fun formatHeight(cm: Double): String = feetAndInches(cm).let { (feet, inches) -> "$feet′ $inches″" }
 
     /** Parses a typed number, accepting a comma as the decimal separator. */
     fun parse(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }

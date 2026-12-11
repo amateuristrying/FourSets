@@ -70,7 +70,7 @@ fun ProfileSummary(profile: Profile, order: Int, onEdit: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         Row {
-            Fact("Height", profile.heightCm?.let { "${Math.round(it)} cm" } ?: "—", Modifier.weight(1f))
+            Fact("Height", profile.heightCm?.let(Body::formatHeight) ?: "—", Modifier.weight(1f))
             Fact("Weight", profile.weightKg?.let { "%.1f kg".format(Locale.getDefault(), it).replace(".0 ", " ") } ?: "—", Modifier.weight(1f))
             Fact("BMI", bmi?.let { "%.1f".format(Locale.getDefault(), it) } ?: "—", Modifier.weight(1f))
         }

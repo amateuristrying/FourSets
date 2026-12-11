@@ -105,19 +105,34 @@ class SetupDraft(profile: Profile, name: String) {
     var age by mutableStateOf(profile.age?.toString().orEmpty())
     var sex by mutableStateOf(profile.sex)
     var avatar by mutableStateOf(profile.avatar)
-    var height by mutableStateOf(profile.heightCm?.let(::format).orEmpty())
+    private val savedHeight = profile.heightCm
+    private val savedFeetAndInches = savedHeight?.let(Body::feetAndInches)
+    var feet by mutableStateOf(savedFeetAndInches?.first?.toString().orEmpty())
+    var inches by mutableStateOf(savedFeetAndInches?.second?.toString().orEmpty())
     var weight by mutableStateOf(profile.weightKg?.let(::format).orEmpty())
     var diet by mutableStateOf(profile.diet)
     var ratings by mutableStateOf(MuscleGroup.entries.associateWith { profile.rating(it) })
     var schedule by mutableStateOf(profile.schedule)
 
-    val bmi: Double? get() = Body.bmi(Body.parse(height), Body.parse(weight))
+    /** Inches typed as 12 or more, which should go into the feet instead. */
+    val inchesInvalid: Boolean get() = (inches.toIntOrNull() ?: 0) > 11
+
+    /** Height in centimetres. Blank inches count as 0. An unchanged height keeps its exact saved value. */
+    val heightCm: Double? get() {
+        val ft = feet.toIntOrNull() ?: return null
+        val inch = if (inches.isBlank()) 0 else inches.toIntOrNull() ?: return null
+        if (inch > 11) return null
+        if (savedHeight != null && savedFeetAndInches == (ft to inch)) return savedHeight
+        return Body.cm(ft, inch)
+    }
+
+    val bmi: Double? get() = Body.bmi(heightCm, Body.parse(weight))
     val emailValid: Boolean get() = EMAIL.matches(email.trim())
     val ageValue: Int? get() = age.toIntOrNull()?.takeIf { it in Body.ageRange }
     val bodyValid: Boolean get() = name.isNotBlank() && ageValue != null && sex != null && bmi != null
 
     fun toProfile(base: Profile) = base.copy(
-        account = account, age = ageValue, sex = sex, avatar = avatar, heightCm = Body.parse(height), weightKg = Body.parse(weight), diet = diet,
+        account = account, age = ageValue, sex = sex, avatar = avatar, heightCm = heightCm, weightKg = Body.parse(weight), diet = diet,
         ratings = ratings, schedule = schedule, completed = true,
     )
 
@@ -229,14 +244,21 @@ fun BodyFields(draft: SetupDraft, order: Int) {
     Row(Modifier.stepItem(order + 2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel("Height")
-            BrandTextField(draft.height, { draft.height = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5) }, "175",
-                keyboardType = KeyboardType.Decimal, suffix = "cm")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BrandTextField(draft.feet, { draft.feet = it.filter(Char::isDigit).take(1) }, "5",
+                    Modifier.weight(1f), keyboardType = KeyboardType.Number, suffix = "ft")
+                BrandTextField(draft.inches, { draft.inches = it.filter(Char::isDigit).take(2) }, "9",
+                    Modifier.weight(1f), keyboardType = KeyboardType.Number, suffix = "in")
+            }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(0.6f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel("Weight")
             BrandTextField(draft.weight, { draft.weight = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5) }, "70",
                 keyboardType = KeyboardType.Decimal, suffix = "kg")
         }
+    }
+    AnimatedVisibility(draft.inchesInvalid, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        Text("Inches go from 0 to 11.", fontSize = 13.sp, color = Brand.secondary)
     }
     val bmi = draft.bmi
     Box(Modifier.stepItem(order + 3)) {
@@ -305,17 +327,18 @@ fun BmiCard(bmi: Double) {
 }
 
 @Composable
-fun DietPicker(diet: Diet?, onChange: (Diet) -> Unit, order: Int) {
+fun DietPicker(diet: Diet?, onChange: (Diet?) -> Unit, order: Int) {
     Column(Modifier.stepItem(order), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         FieldLabel("Your diet")
+        Text("Eat both? Select both.", fontSize = 13.sp, color = Brand.secondary)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Diet.entries.forEach { option ->
-                val chosen = option == diet
+            Diet.options.forEach { option ->
+                val chosen = diet?.includes(option) == true
                 val background by animateColorAsState(if (chosen) Brand.ink else Brand.surface, tween(260), label = "diet")
                 val content by animateColorAsState(if (chosen) Brand.onInk else Brand.ink, tween(260), label = "dietText")
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(background)
-                        .pressable(role = Role.RadioButton, label = option.title) { onChange(option) }
+                        .pressable(role = Role.Checkbox, label = option.title) { onChange(Diet.toggle(diet, option)) }
                         .semantics { selected = chosen }
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),

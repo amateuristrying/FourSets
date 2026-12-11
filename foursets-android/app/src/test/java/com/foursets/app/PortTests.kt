@@ -1,6 +1,7 @@
 package com.foursets.app
 
 import com.foursets.app.data.Avatar
+import com.foursets.app.data.Diet
 import com.foursets.app.data.Exercise
 import com.foursets.app.data.Body
 import com.foursets.app.data.BmiCategory
@@ -305,5 +306,32 @@ class PortTests {
         val profile = ProfileStore(older).profile
         assertTrue(profile.completed)
         assertNull(profile.avatar)
+    }
+
+    @Test fun heightIsEnteredAndShownInFeetAndInches() {
+        assertEquals(177.8, Body.cm(5, 10), 1e-9)
+        assertEquals(5 to 10, Body.feetAndInches(177.8))
+        assertEquals(5 to 10, Body.feetAndInches(178.0))
+        assertEquals(6 to 0, Body.feetAndInches(182.88))
+        assertEquals("5′ 10″", Body.formatHeight(178.0))
+        val draft = com.foursets.app.onboarding.SetupDraft(Profile(heightCm = 178.0), "")
+        assertEquals("5", draft.feet); assertEquals("10", draft.inches)
+        // An untouched height keeps its exact saved value; a changed one is converted.
+        assertEquals(178.0, draft.heightCm!!, 1e-9)
+        draft.inches = "11"; assertEquals(180.34, draft.heightCm!!, 1e-9)
+        draft.inches = ""; assertEquals(152.4, draft.heightCm!!, 1e-9)
+        draft.inches = "12"; assertNull(draft.heightCm); assertTrue(draft.inchesInvalid)
+        draft.feet = ""; assertNull(draft.heightCm)
+    }
+
+    @Test fun bothDietsCanBeSelectedAtOnce() {
+        assertEquals(Diet.Vegetarian, Diet.toggle(null, Diet.Vegetarian))
+        assertEquals(Diet.Both, Diet.toggle(Diet.Vegetarian, Diet.NonVegetarian))
+        assertEquals(Diet.NonVegetarian, Diet.toggle(Diet.Both, Diet.Vegetarian))
+        assertNull(Diet.toggle(Diet.NonVegetarian, Diet.NonVegetarian))
+        assertTrue(Diet.Both.includes(Diet.Vegetarian) && Diet.Both.includes(Diet.NonVegetarian))
+        val dir = temporaryDirectory()
+        assertTrue(ProfileStore(dir).save(Profile(diet = Diet.Both, completed = true)))
+        assertEquals(Diet.Both, ProfileStore(dir).profile.diet)
     }
 }
