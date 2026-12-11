@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.EditCalendar
@@ -87,6 +86,7 @@ import com.foursets.app.screens.PlannerSheet
 import com.foursets.app.screens.SocialsScreen
 import com.foursets.app.screens.TimelineScreen
 import com.foursets.app.screens.WorkoutJournalSheet
+import com.foursets.app.ui.ProfileAvatar
 import com.foursets.app.ui.AppearanceButton
 import com.foursets.app.ui.Brand
 import com.foursets.app.ui.FourSetsWordmark
@@ -142,7 +142,7 @@ fun HomeScreen(
             val narrow = maxWidth < 360.dp
             val railTop = max(90f, maxHeight.value * 0.43f - 120f).dp
             Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
-                Header(preferences) { showingAccount = true }
+                Header(preferences, profiles.profile.avatar) { showingAccount = true }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     AnimatedContent(
                         section,
@@ -205,7 +205,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Header(preferences: Preferences, onAccount: () -> Unit) {
+private fun Header(preferences: Preferences, avatar: String?, onAccount: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 4.dp).height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +220,7 @@ private fun Header(preferences: Preferences, onAccount: () -> Unit) {
                 .pressable(label = "Account", onClick = onAccount)
                 .semantics { contentDescription = "Account" },
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.AccountCircle, null, tint = Brand.ink, modifier = Modifier.size(30.dp)) }
+        ) { ProfileAvatar(avatar, 44.dp, placeholderSize = 30.dp) }
     }
 }
 

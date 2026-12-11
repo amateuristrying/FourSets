@@ -1,5 +1,6 @@
 package com.foursets.app
 
+import com.foursets.app.data.Avatar
 import com.foursets.app.data.Exercise
 import com.foursets.app.data.Body
 import com.foursets.app.data.BmiCategory
@@ -265,5 +266,44 @@ class PortTests {
         assertEquals(Sex.Male, reopened.sex)
         assertEquals(10, reopened.rating(MuscleGroup.Chest))
         assertEquals(listOf(SplitDay.Push) + List(5) { SplitDay.Rest }, reopened.schedule)
+    }
+
+    @Test fun avatarsAreDrawnOnlyFromTheMatchingSex() {
+        val random = kotlin.random.Random(7)
+        val male = (1..400).map { Avatar.assign(null, Sex.Male, random)!! }
+        val female = (1..400).map { Avatar.assign(null, Sex.Female, random)!! }
+        assertTrue(male.all { Avatar.of(it)!!.sex == Sex.Male && it.startsWith("male_") })
+        assertTrue(female.all { Avatar.of(it)!!.sex == Sex.Female && it.startsWith("female_") })
+        // Different people can get different pictures: every one in each pool turns up.
+        assertEquals(8, male.toSet().size)
+        assertEquals(4, female.toSet().size)
+        // With no sex, nothing is assumed.
+        assertNull(Avatar.assign(null, null, random))
+    }
+
+    @Test fun anAssignedAvatarIsNeverRedrawn() {
+        repeat(50) { seed ->
+            assertEquals("male_03", Avatar.assign("male_03", Sex.Male, kotlin.random.Random(seed)))
+            // Changing sex later doesn't take the picture away either.
+            assertEquals("male_03", Avatar.assign("male_03", Sex.Female, kotlin.random.Random(seed)))
+        }
+        // An unknown id shows the placeholder, and setup may draw a real one in its place.
+        assertNull(Avatar.of("robot_01"))
+        assertNull(Avatar.of(null))
+        assertTrue(Avatar.assign("robot_01", Sex.Female)!!.startsWith("female_"))
+        assertEquals(12, Avatar.entries.map { it.id }.toSet().size)
+    }
+
+    @Test fun avatarPersistsAndOlderProfilesLoadWithoutOne() {
+        val dir = temporaryDirectory()
+        assertTrue(ProfileStore(dir).save(Profile(sex = Sex.Female, avatar = "female_02", completed = true)))
+        assertEquals("female_02", ProfileStore(dir).profile.avatar)
+        assertEquals("female_02", ProfileStore(dir).profile.avatar)
+        // A profile saved before avatars existed keeps the placeholder.
+        val older = temporaryDirectory()
+        File(older, "foursets-profile.json").writeText("""{"age":30,"sex":"female","heightCm":170.0,"completed":true}""")
+        val profile = ProfileStore(older).profile
+        assertTrue(profile.completed)
+        assertNull(profile.avatar)
     }
 }

@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.foursets.app.data.Avatar
 import com.foursets.app.data.AccountInfo
 import com.foursets.app.data.Preferences
 import com.foursets.app.data.ProfileStore
@@ -147,6 +148,8 @@ fun OnboardingFlow(preferences: Preferences, profiles: ProfileStore) {
     }
     fun finishSetup() {
         preferences.updatePreferredName(draft.name.trim())
+        // The avatar is drawn once, here; anyone who already has one keeps it.
+        draft.avatar = Avatar.assign(draft.avatar, draft.sex)
         profiles.save(draft.toProfile(profiles.profile))
     }
     BackHandler(enabled = previous() != null) { previous()?.let(::go) }

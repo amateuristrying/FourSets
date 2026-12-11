@@ -104,6 +104,7 @@ class SetupDraft(profile: Profile, name: String) {
     var name by mutableStateOf(name)
     var age by mutableStateOf(profile.age?.toString().orEmpty())
     var sex by mutableStateOf(profile.sex)
+    var avatar by mutableStateOf(profile.avatar)
     var height by mutableStateOf(profile.heightCm?.let(::format).orEmpty())
     var weight by mutableStateOf(profile.weightKg?.let(::format).orEmpty())
     var diet by mutableStateOf(profile.diet)
@@ -116,7 +117,7 @@ class SetupDraft(profile: Profile, name: String) {
     val bodyValid: Boolean get() = name.isNotBlank() && ageValue != null && sex != null && bmi != null
 
     fun toProfile(base: Profile) = base.copy(
-        account = account, age = ageValue, sex = sex, heightCm = Body.parse(height), weightKg = Body.parse(weight), diet = diet,
+        account = account, age = ageValue, sex = sex, avatar = avatar, heightCm = Body.parse(height), weightKg = Body.parse(weight), diet = diet,
         ratings = ratings, schedule = schedule, completed = true,
     )
 

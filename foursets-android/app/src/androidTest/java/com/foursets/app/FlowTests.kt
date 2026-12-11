@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -55,6 +56,9 @@ class FlowTests {
     private fun launch() { scenario = ActivityScenario.launch(MainActivity::class.java) }
     private fun relaunch() { scenario?.close(); launch() }
 
+    private fun profileJson(): String =
+        File(ApplicationProvider.getApplicationContext<Context>().filesDir, "foursets-profile.json").readText()
+
     /** Tests that start at Home arrive with setup already done. */
     private fun skipToHome() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -103,6 +107,9 @@ class FlowTests {
         compose.onNodeWithText("Bro split").performClick()
         compose.onNodeWithText("Finish setup").performClick()
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("TAP A MUSCLE · DRAG TO ROTATE"), 10_000)
+        // A male avatar was drawn once, at the end of setup.
+        val avatar = Regex("\"avatar\":\"(male_0[1-8])\"").find(profileJson())?.groupValues?.get(1)
+        org.junit.Assert.assertNotNull(profileJson(), avatar)
 
         // The split fills the calendar and the profile fills Account.
         compose.onNodeWithContentDescription("Timeline").performClick()
@@ -110,9 +117,29 @@ class FlowTests {
         relaunch()
         // Completion persists: no introduction or setup on the next launch.
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Timeline"), 10_000)
-        val profile = File(ApplicationProvider.getApplicationContext<Context>().filesDir, "foursets-profile.json").readText()
+        val profile = profileJson()
+        org.junit.Assert.assertTrue(profile, profile.contains("\"avatar\":\"$avatar\""))
         org.junit.Assert.assertTrue(profile, profile.contains("\"age\":29") && profile.contains("\"sex\":\"male\"") &&
             profile.contains("\"email\":\"alex@example.com\"") && profile.contains("\"chest\",\"back\",\"shoulders\""))
+    }
+
+    @Test fun existingProfileKeepsThePlaceholderUntilAnAvatarIsPicked() {
+        launch(); skipToHome()
+        // Profiles from before avatars were added are not given one behind the user's back.
+        org.junit.Assert.assertFalse(profileJson().contains("\"avatar\":\""))
+        compose.onNodeWithContentDescription("Account").performClick()
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Your space."), 5_000)
+        compose.onAllNodesWithText("Edit")[0].performClick()
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Avatar 1 of 4"), 5_000)
+        // A female profile is offered the four female avatars only.
+        compose.onNodeWithContentDescription("Avatar 5 of 4").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Avatar 2 of 4").performClick()
+        compose.onNodeWithText("What should we call you?").performTextInput("Sam")
+        compose.onNodeWithText("Save").performClick()
+        compose.waitUntil(5_000) { profileJson().contains("\"avatar\":\"female_02\"") }
+        relaunch()
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Timeline"), 10_000)
+        org.junit.Assert.assertTrue(profileJson().contains("\"avatar\":\"female_02\""))
     }
 
     @Test fun themeChoicePersistsAcrossLaunches() {

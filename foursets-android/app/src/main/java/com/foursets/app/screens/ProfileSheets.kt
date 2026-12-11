@@ -43,6 +43,7 @@ import com.foursets.app.onboarding.DietPicker
 import com.foursets.app.onboarding.MuscleRatings
 import com.foursets.app.onboarding.SetupDraft
 import com.foursets.app.onboarding.WeekSchedule
+import com.foursets.app.ui.AvatarPicker
 import com.foursets.app.ui.Brand
 import com.foursets.app.ui.BrandSheet
 import com.foursets.app.ui.GhostButton
@@ -156,6 +157,10 @@ fun ProfileEditor(preferences: Preferences, profiles: ProfileStore, onDismiss: (
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
+            Column(Modifier.reveal(0), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallLabel("Profile picture")
+                AvatarPicker(draft.avatar, draft.sex, { draft.avatar = it })
+            }
             BodyFields(draft, order = 0)
             DietPicker(draft.diet, { draft.diet = it }, order = 4)
             MuscleRatings(draft.ratings, { group, value -> draft.ratings = draft.ratings + (group to value) }, order = 4)

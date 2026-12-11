@@ -35,7 +35,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Accessibility
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -69,6 +68,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -82,6 +82,7 @@ import com.foursets.app.data.Preferences
 import com.foursets.app.data.WorkoutEntry
 import com.foursets.app.data.WorkoutStore
 import com.foursets.app.home.ExercisePicker
+import com.foursets.app.ui.ProfileAvatar
 import com.foursets.app.ui.AppAppearance
 import com.foursets.app.ui.Brand
 import com.foursets.app.ui.BrandSheet
@@ -433,7 +434,7 @@ fun AccountSheet(preferences: Preferences, profiles: ProfileStore, onDismiss: ()
     val rotation by animateFloatAsState(if (credits) 180f else 0f, tween(300), label = "creditsChevron")
     BrandSheet("Account", onDismiss) { close ->
         SheetScroll {
-            Icon(Icons.Outlined.AccountCircle, null, tint = Brand.ink, modifier = Modifier.size(60.dp).reveal(0))
+            ProfileAvatar(profile.avatar, 72.dp, Modifier.reveal(0).semantics { contentDescription = "Profile picture" }, placeholderSize = 60.dp)
             Text("Your space.", style = Brand.headline(34.sp), color = Brand.ink, modifier = Modifier.reveal(1))
             Text(
                 profile.account?.let { "Signed up with ${it.methodTitle} · ${it.email}" } ?: "You’re exploring as a guest.",

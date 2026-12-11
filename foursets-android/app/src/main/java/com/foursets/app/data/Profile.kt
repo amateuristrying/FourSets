@@ -112,6 +112,8 @@ data class Profile(
     val account: AccountInfo? = null,
     val age: Int? = null,
     val sex: Sex? = null,
+    /** An [Avatar] id, assigned once when setup finishes. */
+    val avatar: String? = null,
     val heightCm: Double? = null,
     val weightKg: Double? = null,
     val diet: Diet? = null,
